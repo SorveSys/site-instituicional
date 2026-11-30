@@ -203,7 +203,7 @@
 
                             var ehGestor = String(json.perfil || "").toLowerCase() === "gestor" || Number(json.fk_tipo_usuario) === 1;
                             setTimeout(() => {
-                                window.location = ehGestor ? "concessionarias.html" : "overview.html";
+                                window.location = ehGestor ? "dashboard-executiva.html" : "overview.html";
                             }, 1500);
 
                         });

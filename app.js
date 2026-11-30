@@ -38,6 +38,8 @@ var paginas = {
     "/cadastro-empresa": "cadastro-empresa.html",
     "/cadastro-usuario": "cadastro-usuario.html",
     "/overview": "overview.html",
+    "/overview-gestor": "dashboard-executiva.html",
+    "/dashboard-executiva": "dashboard-executiva.html",
     "/dashboard": "dashboard.html",
 };
 
