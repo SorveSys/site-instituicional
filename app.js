@@ -1,5 +1,7 @@
-var ambiente_processo = 'producao';
-// var ambiente_processo = 'desenvolvimento';
+// var ambiente_processo = 'producao';
+var ambiente_processo = 'desenvolvimento';
+// var ambiente_processo = 'producao';
+var ambiente_processo = 'desenvolvimento';
 
 var caminho_env = ambiente_processo === 'producao' ? '.env' : '.env.dev';
 // Acima, temos o uso do operador ternário para definir o caminho do arquivo .env
@@ -19,8 +21,7 @@ var indexRouter = require("./src/routes/index");
 var usuarioRouter = require("./src/routes/usuarios");
 var empresasRouter = require("./src/routes/empresas");
 var servidoresRouter = require("./src/routes/servidores");
-var chamadosRouter = require("./src/routes/chamados");
-var monitoramentoRouter = require("./src/routes/monitoramento");
+var termometroRouter = require("./src/routes/termometro");
 
 app.use(express.json());
 app.use(express.urlencoded({ extended: false }));
@@ -37,6 +38,8 @@ var paginas = {
     "/cadastro-usuario": "cadastro-usuario.html",
     "/overview": "overview.html",
     "/dashboard": "dashboard.html",
+    "/dashboard-termometro": "dashboard-termometro.html",
+    "/monitoramento-danilo": "dashboard-termometro.html",
 };
 
 Object.keys(paginas).forEach(function (rota) {
@@ -49,8 +52,7 @@ app.use("/", indexRouter);
 app.use("/usuarios", usuarioRouter);
 app.use("/empresas", empresasRouter);
 app.use("/servidores", servidoresRouter);
-app.use("/chamados", chamadosRouter);
-app.use("/monitoramento", monitoramentoRouter);
+app.use("/termometro", termometroRouter);
 
 app.listen(PORTA_APP, "0.0.0.0", function () {
     console.log(`
