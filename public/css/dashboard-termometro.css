@@ -889,6 +889,25 @@ button {
   background: #f1f5f9;
 }
 
+.ranking-item.selecionado {
+  background: #fff7ed;
+  border: 2px solid var(--laranja);
+  box-shadow: 0 2px 8px rgba(249, 115, 22, 0.2);
+}
+
+.ranking-tag-selecionado {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 9px;
+  font-weight: 700;
+  color: #ea580c;
+  background: #ffedd5;
+  border: 1px solid #fdba74;
+  padding: 1px 5px;
+  border-radius: 4px;
+  letter-spacing: 0.3px;
+  text-transform: uppercase;
+}
+
 .ranking-item-topo {
   display: flex;
   align-items: center;
@@ -1326,26 +1345,66 @@ button {
   border-top: 1px solid #f1f5f9;
 }
 
+.table-info {
+  font-size: 13px;
+  color: #64748b;
+}
+
+.table-info strong {
+  color: #0f172a;
+  font-weight: 600;
+}
+
+.pagination,
 .pagination-controls {
   display: flex;
   align-items: center;
   gap: 6px;
-  font-family: 'JetBrains Mono', monospace;
 }
 
+.pagination .page-btn,
+.pagination-controls .page-btn,
 .page-btn {
-  background: #f8fafc;
-  border: 1px solid var(--borda);
-  padding: 3px 8px;
-  border-radius: 4px;
-  font-size: 11px;
+  height: 32px;
+  padding: 0 12px;
+  border-radius: 6px;
+  border: 1px solid #e2e8f0;
+  background-color: #ffffff;
   color: #475569;
+  font-family: 'Inter', system-ui, -apple-system, sans-serif;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.15s ease-in-out;
 }
 
+.pagination .page-btn:hover:not(:disabled):not(.active):not(.ativo),
+.page-btn:hover:not(:disabled):not(.active):not(.ativo) {
+  background-color: #f1f5f9;
+  color: #0f172a;
+  border-color: #cbd5e1;
+}
+
+.pagination .page-btn:disabled,
+.page-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.pagination .page-btn.active,
+.pagination .page-btn.ativo,
+.page-btn.active,
 .page-btn.ativo {
-  background: var(--laranja);
+  background-color: #ff9716;
+  border-color: #ff9716;
   color: #ffffff;
-  border-color: var(--laranja);
+  min-width: 32px;
+  padding: 0 10px;
+  font-weight: 700;
+  box-shadow: 0 1px 2px rgba(255, 151, 22, 0.2);
 }
 
 /* ============================================================

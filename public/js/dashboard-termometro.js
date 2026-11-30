@@ -471,7 +471,7 @@ function atualizarDashboard(silencioso = false) {
     if (elAtualizado) elAtualizado.textContent = horaFormatada;
 }
 
-/* 1. ATUALIZAR KPIS E BARRA IET */
+/* 1. ATUALIZAR KPIS E BARRA IET (DUAL-MODE: CONSOLIDADO E INDIVIDUAL) */
 function atualizarKpis() {
     const params = new URLSearchParams({
         servidor: servidorSelecionado
@@ -480,59 +480,166 @@ function atualizarKpis() {
     fetch(`/termometro/kpis?${params.toString()}`)
         .then(res => res.json())
         .then(data => {
-            // KPI 1: Temperatura Média Frota
-            const elTempMedia = document.getElementById("kpi_temp_media");
-            const barTempMedia = document.getElementById("bar_temp_media");
-            if (elTempMedia) elTempMedia.textContent = data.tempMedia.toFixed(1);
-            if (barTempMedia) barTempMedia.style.width = Math.min(100, (data.tempMedia / 100) * 100) + "%";
+            // KPI 1: Temp Média Frota (ou Temp Atual Servidor)
+            const elTitle1 = document.getElementById("kpi_title_1");
+            const elVal1 = document.getElementById("kpi_val_1");
+            const elUnit1 = document.getElementById("kpi_unit_1");
+            const elBadge1 = document.getElementById("kpi_badge_1");
+            const bar1 = document.getElementById("bar_kpi_1");
+            const elSubEsq1 = document.getElementById("kpi_sub_esq_1");
+            const elSubDir1 = document.getElementById("kpi_sub_dir_1");
 
-            // KPI 2: Temperatura Máxima Detectada
-            const elTempMax = document.getElementById("kpi_temp_maxima");
-            const barTempMax = document.getElementById("bar_temp_maxima");
-            const elPicoHost = document.getElementById("kpi_pico_host");
-            const elPicoHorario = document.getElementById("kpi_pico_horario");
-            if (elTempMax) elTempMax.textContent = data.tempMaxima.toFixed(1);
-            if (barTempMax) barTempMax.style.width = Math.min(100, (data.tempMaxima / 100) * 100) + "%";
-            if (elPicoHost) elPicoHost.textContent = data.picoHost;
-            if (elPicoHorario) elPicoHorario.textContent = data.picoHorario;
-
-            // KPI 3: Uso Médio CPU Total
-            const elCpuMedia = document.getElementById("kpi_cpu_media");
-            const barCpuMedia = document.getElementById("bar_cpu_media");
-            if (elCpuMedia) elCpuMedia.textContent = data.cpuMedia.toFixed(1);
-            if (barCpuMedia) barCpuMedia.style.width = data.cpuMedia + "%";
-
-            // KPI 4: Servidores em Alerta
-            const elAlerta = document.getElementById("kpi_servidores_alerta");
-            const elSubAlerta = document.getElementById("kpi_sub_alerta");
-            const badgeAlerta = document.getElementById("kpi_badge_alerta");
-            const total = data.totalServidores || 8;
-            const strAlerta = String(data.servidoresAlerta).padStart(2, "0");
-            const strTotal = String(total).padStart(2, "0");
-
-            if (elAlerta) elAlerta.textContent = `${strAlerta} / ${strTotal} Ativos`;
-            if (badgeAlerta) badgeAlerta.textContent = `${data.servidoresAlerta} de ${total}`;
-            if (elSubAlerta) {
-                elSubAlerta.innerHTML = `<span style="color:#ef4444;font-weight:600">${data.servidoresCriticos} Crítico (&gt;85°C)</span> • ${data.servidoresAtencao} Atenção`;
+            if (elTitle1 && data.card1Titulo) elTitle1.textContent = data.card1Titulo;
+            if (elVal1 && data.card1Valor !== undefined) elVal1.textContent = data.card1Valor;
+            if (elUnit1) elUnit1.textContent = data.card1Unit || "°C";
+            if (elBadge1 && data.card1Badge) {
+                elBadge1.textContent = data.card1Badge;
+                elBadge1.className = `kpi-badge ${data.card1BadgeClass || 'estavel'}`;
             }
+            if (bar1 && data.card1Progress !== undefined) {
+                bar1.style.width = Math.min(100, Math.max(0, data.card1Progress)) + "%";
+                const p = Number(data.card1Valor);
+                bar1.className = `kpi-progress-bar ${p >= 85 ? 'vermelho' : (p >= 70 ? 'ambar' : 'verde')}`;
+            }
+            if (elSubEsq1 && data.card1SubEsq) elSubEsq1.innerHTML = data.card1SubEsq;
+            if (elSubDir1 && data.card1SubDir) elSubDir1.innerHTML = data.card1SubDir;
 
-            // Barra IET (Índice de Estresse Térmico Consolidado)
-            if (data.iet) {
-                const segNormal = document.getElementById("iet_seg_normal");
-                const segAtencao = document.getElementById("iet_seg_atencao");
-                const segCritico = document.getElementById("iet_seg_critico");
+            // KPI 2: Temp Máxima Frota (ou Máxima no Período)
+            const elTitle2 = document.getElementById("kpi_title_2");
+            const elVal2 = document.getElementById("kpi_val_2");
+            const elUnit2 = document.getElementById("kpi_unit_2");
+            const elBadge2 = document.getElementById("kpi_badge_2");
+            const bar2 = document.getElementById("bar_kpi_2");
+            const elSubEsq2 = document.getElementById("kpi_sub_esq_2");
+            const elSubDir2 = document.getElementById("kpi_sub_dir_2");
 
-                const txtNormal = document.getElementById("iet_txt_normal");
-                const txtAtencao = document.getElementById("iet_txt_atencao");
-                const txtCritico = document.getElementById("iet_txt_critico");
+            if (elTitle2 && data.card2Titulo) elTitle2.textContent = data.card2Titulo;
+            if (elVal2 && data.card2Valor !== undefined) elVal2.textContent = data.card2Valor;
+            if (elUnit2) elUnit2.textContent = data.card2Unit || "°C";
+            if (elBadge2 && data.card2Badge) {
+                elBadge2.textContent = data.card2Badge;
+                elBadge2.className = `kpi-badge ${data.card2BadgeClass || 'critico'}`;
+            }
+            if (bar2 && data.card2Progress !== undefined) {
+                bar2.style.width = Math.min(100, Math.max(0, data.card2Progress)) + "%";
+            }
+            if (elSubEsq2 && data.card2SubEsq) elSubEsq2.innerHTML = data.card2SubEsq;
+            if (elSubDir2 && data.card2SubDir) elSubDir2.innerHTML = data.card2SubDir;
 
-                if (segNormal) segNormal.style.width = data.iet.normal.pct + "%";
-                if (segAtencao) segAtencao.style.width = data.iet.atencao.pct + "%";
-                if (segCritico) segCritico.style.width = data.iet.critico.pct + "%";
+            // KPI 3: Uso Médio CPU Frota (ou Uso de CPU do Servidor)
+            const elTitle3 = document.getElementById("kpi_title_3");
+            const elVal3 = document.getElementById("kpi_val_3");
+            const elUnit3 = document.getElementById("kpi_unit_3");
+            const elBadge3 = document.getElementById("kpi_badge_3");
+            const bar3 = document.getElementById("bar_kpi_3");
+            const elSubEsq3 = document.getElementById("kpi_sub_esq_3");
+            const elSubDir3 = document.getElementById("kpi_sub_dir_3");
 
-                if (txtNormal) txtNormal.textContent = `Normal (<70°C): ${data.iet.normal.count} (${data.iet.normal.pct}%)`;
-                if (txtAtencao) txtAtencao.textContent = `Atenção (70-85°C): ${data.iet.atencao.count} (${data.iet.atencao.pct}%)`;
-                if (txtCritico) txtCritico.textContent = `Crítico (>85°C): ${data.iet.critico.count} (${data.iet.critico.pct}%)`;
+            if (elTitle3 && data.card3Titulo) elTitle3.textContent = data.card3Titulo;
+            if (elVal3 && data.card3Valor !== undefined) elVal3.textContent = data.card3Valor;
+            if (elUnit3) elUnit3.textContent = data.card3Unit || "%";
+            if (elBadge3 && data.card3Badge) {
+                elBadge3.textContent = data.card3Badge;
+                elBadge3.className = `kpi-badge ${data.card3BadgeClass || 'carga-alta'}`;
+            }
+            if (bar3 && data.card3Progress !== undefined) {
+                bar3.style.width = Math.min(100, Math.max(0, data.card3Progress)) + "%";
+            }
+            if (elSubEsq3 && data.card3SubEsq) elSubEsq3.innerHTML = data.card3SubEsq;
+            if (elSubDir3 && data.card3SubDir) elSubDir3.innerHTML = data.card3SubDir;
+
+            // KPI 4: Servidores em Alerta (ou Classificação Térmica do Servidor)
+            const elTitle4 = document.getElementById("kpi_title_4");
+            const elVal4 = document.getElementById("kpi_val_4");
+            const elUnit4 = document.getElementById("kpi_unit_4");
+            const elBadge4 = document.getElementById("kpi_badge_4");
+            const bar4 = document.getElementById("bar_kpi_4");
+            const elSubEsq4 = document.getElementById("kpi_sub_esq_4");
+            const elSubDir4 = document.getElementById("kpi_sub_dir_4");
+
+            if (elTitle4 && data.card4Titulo) elTitle4.textContent = data.card4Titulo;
+            if (elVal4 && data.card4Valor !== undefined) {
+                elVal4.textContent = data.card4Valor;
+                if (data.modo === "individual") {
+                    elVal4.style.color = data.statusTermico === "Crítico" ? "#ef4444" : (data.statusTermico === "Atenção" ? "#f59e0b" : "#10b981");
+                } else {
+                    elVal4.style.color = "";
+                }
+            }
+            if (elUnit4) {
+                elUnit4.style.display = data.card4Unit ? "inline" : "none";
+            }
+            if (elBadge4 && data.card4Badge) {
+                elBadge4.textContent = data.card4Badge;
+                elBadge4.className = `kpi-badge ${data.card4BadgeClass || 'contador'}`;
+            }
+            if (bar4 && data.card4Progress !== undefined) {
+                bar4.style.width = Math.min(100, Math.max(0, data.card4Progress)) + "%";
+                if (data.modo === "individual") {
+                    bar4.className = `kpi-progress-bar ${data.statusTermico === 'Crítico' ? 'vermelho' : (data.statusTermico === 'Atenção' ? 'ambar' : 'verde')}`;
+                } else {
+                    bar4.className = `kpi-progress-bar ambar`;
+                }
+            }
+            if (elSubEsq4 && data.card4SubEsq) elSubEsq4.innerHTML = data.card4SubEsq;
+            if (elSubDir4 && data.card4SubDir) elSubDir4.innerHTML = data.card4SubDir;
+
+            // Barra IET (Índice de Estresse Térmico)
+            const elIetTitle = document.getElementById("iet_titulo");
+            const elIetSub = document.getElementById("iet_subinfo");
+            const elIetLegend = document.getElementById("iet_legend");
+            const elIetBarContainer = document.getElementById("iet_bar_container");
+
+            if (elIetTitle && data.ietTitulo) elIetTitle.textContent = data.ietTitulo;
+            if (elIetSub && data.ietSubinfo) elIetSub.textContent = data.ietSubinfo;
+
+            if (data.modo === "individual" && data.ietIndividual) {
+                if (elIetLegend) {
+                    elIetLegend.innerHTML = `
+                        <div class="iet-legend-item">
+                            <span class="legend-dot ${data.classeCss || 'critico'}"></span>
+                            <span>Classificação: <strong>${data.ietIndividual.faixaTexto}</strong></span>
+                        </div>
+                        <div class="iet-legend-item">
+                            <span>${data.ietIndividual.limiteTexto}</span>
+                        </div>
+                        <div class="iet-legend-item">
+                            <span>Ventoinha: <strong>${data.rpm} RPM (${data.rpmStatus})</strong></span>
+                        </div>
+                    `;
+                }
+                if (elIetBarContainer) {
+                    const pct = data.ietIndividual.percentualEscala || 50;
+                    const corBarra = data.statusTermico === 'Crítico' ? 'critico' : (data.statusTermico === 'Atenção' ? 'atencao' : 'normal');
+                    elIetBarContainer.innerHTML = `
+                        <div class="iet-segment ${corBarra}" style="width: ${pct}%;"></div>
+                        <div class="iet-segment" style="width: ${100 - pct}%; background: #e2e8f0;"></div>
+                    `;
+                }
+            } else if (data.iet) {
+                if (elIetLegend) {
+                    elIetLegend.innerHTML = `
+                        <div class="iet-legend-item">
+                            <span class="legend-dot verde"></span>
+                            <span id="iet_txt_normal">Normal (&lt;70°C): ${data.iet.normal.count} (${data.iet.normal.pct}%)</span>
+                        </div>
+                        <div class="iet-legend-item">
+                            <span class="legend-dot ambar"></span>
+                            <span id="iet_txt_atencao">Atenção (70-85°C): ${data.iet.atencao.count} (${data.iet.atencao.pct}%)</span>
+                        </div>
+                        <div class="iet-legend-item">
+                            <span class="legend-dot vermelho"></span>
+                            <span id="iet_txt_critico">Crítico (&gt;85°C): ${data.iet.critico.count} (${data.iet.critico.pct}%)</span>
+                        </div>
+                    `;
+                }
+                if (elIetBarContainer) {
+                    elIetBarContainer.innerHTML = `
+                        <div class="iet-segment normal" id="iet_seg_normal" style="width: ${data.iet.normal.pct}%;"></div>
+                        <div class="iet-segment atencao" id="iet_seg_atencao" style="width: ${data.iet.atencao.pct}%;"></div>
+                        <div class="iet-segment critico" id="iet_seg_critico" style="width: ${data.iet.critico.pct}%;"></div>
+                    `;
+                }
             }
         })
         .catch(err => console.error("Erro ao atualizar KPIs:", err));
@@ -548,28 +655,34 @@ function atualizarHistorico() {
     fetch(`/termometro/historico?${params.toString()}`)
         .then(res => res.json())
         .then(data => {
+            const elTituloTemp = document.getElementById("titulo_chart_temp");
+            const elTituloCpu = document.getElementById("titulo_chart_cpu");
+            const elSubTemp = document.getElementById("sub_chart_temp");
+            const elSubCpu = document.getElementById("sub_chart_cpu");
+
+            if (elTituloTemp && data.tituloTemp) elTituloTemp.textContent = data.tituloTemp;
+            if (elTituloCpu && data.tituloCpu) elTituloCpu.textContent = data.tituloCpu;
+            if (elSubTemp && data.subTempHtml) elSubTemp.innerHTML = data.subTempHtml;
+            if (elSubCpu && data.subCpuHtml) elSubCpu.innerHTML = data.subCpuHtml;
+
             if (chartTempInstance && data.temperaturas) {
                 chartTempInstance.data.labels = data.labels;
                 chartTempInstance.data.datasets[0].data = data.temperaturas;
+                chartTempInstance.data.datasets[0].label = data.modo === "individual" 
+                    ? `Temperatura ${data.servidorHost} (°C)` 
+                    : "Temperatura Média (°C)";
                 chartTempInstance.data.datasets[1].data = new Array(data.labels.length).fill(data.limiteCriticoTemp || 85);
                 chartTempInstance.update("none");
-
-                const elSubTemp = document.getElementById("sub_chart_temp");
-                if (elSubTemp) {
-                    elSubTemp.innerHTML = `Duração contínua acima de 85°C: <strong class="destaque-red">${data.duracaoAcima85Min} min</strong> • ${data.servidorFoco} Pico: <strong class="destaque-red">${data.picoTemp}°C</strong>`;
-                }
             }
 
             if (chartCpuInstance && data.cpus) {
                 chartCpuInstance.data.labels = data.labels;
                 chartCpuInstance.data.datasets[0].data = data.cpus;
+                chartCpuInstance.data.datasets[0].label = data.modo === "individual" 
+                    ? `Utilização CPU ${data.servidorHost} (%)` 
+                    : "Utilização CPU Média (%)";
                 chartCpuInstance.data.datasets[1].data = new Array(data.labels.length).fill(data.limiteAlertaCpu || 80);
                 chartCpuInstance.update("none");
-
-                const elSubCpu = document.getElementById("sub_chart_cpu");
-                if (elSubCpu) {
-                    elSubCpu.innerHTML = `Pico: <strong style="color:#0284c7">${data.picoCpu}%</strong> | Média Período: <strong>${data.mediaCpuPeriodo}%</strong> • Carga Total Buffer ANTT`;
-                }
             }
         })
         .catch(err => console.error("Erro ao atualizar histórico:", err));
@@ -577,11 +690,27 @@ function atualizarHistorico() {
 
 /* 3. ATUALIZAR DISPERSÃO (SCATTER) */
 function atualizarDispersao() {
-    fetch(`/termometro/dispersao`)
+    const params = new URLSearchParams({
+        servidor: servidorSelecionado
+    });
+
+    fetch(`/termometro/dispersao?${params.toString()}`)
         .then(res => res.json())
         .then(data => {
             if (chartDispersaoInstance && data.pontos) {
                 chartDispersaoInstance.data.datasets[0].data = data.pontos;
+                chartDispersaoInstance.data.datasets[0].pointRadius = function (ctx) {
+                    const pt = ctx.raw;
+                    return pt && pt.selecionado ? 11 : 7;
+                };
+                chartDispersaoInstance.data.datasets[0].pointBorderWidth = function (ctx) {
+                    const pt = ctx.raw;
+                    return pt && pt.selecionado ? 3 : 2;
+                };
+                chartDispersaoInstance.data.datasets[0].pointBorderColor = function (ctx) {
+                    const pt = ctx.raw;
+                    return pt && pt.selecionado ? "#ea580c" : "#ffffff";
+                };
                 chartDispersaoInstance.update("none");
             }
 
@@ -598,9 +727,13 @@ function atualizarDispersao() {
         .catch(err => console.error("Erro ao atualizar dispersão:", err));
 }
 
-/* 4. ATUALIZAR RANKING TÉRMICO */
+/* 4. ATUALIZAR RANKING TÉRMICO (DESTACANDO SERVIDOR SELECIONADO) */
 function atualizarRanking() {
-    fetch(`/termometro/ranking`)
+    const params = new URLSearchParams({
+        servidor: servidorSelecionado
+    });
+
+    fetch(`/termometro/ranking?${params.toString()}`)
         .then(res => res.json())
         .then(data => {
             const container = document.getElementById("ranking_container");
@@ -610,12 +743,16 @@ function atualizarRanking() {
             data.ranking.forEach(item => {
                 const percentBar = Math.min(100, Math.max(10, item.temp));
                 const div = document.createElement("div");
-                div.className = "ranking-item";
+                div.className = "ranking-item" + (item.selecionado ? " selecionado" : "");
+
+                const tagSelecionado = item.selecionado ? `<span class="ranking-tag-selecionado">SELECIONADO</span>` : "";
+
                 div.innerHTML = `
                     <div class="ranking-item-topo">
                         <div class="ranking-item-nome">
                             <span>${item.posicao}. ${item.host}</span>
                             <span class="ranking-item-funcao">(${item.funcao})</span>
+                            ${tagSelecionado}
                         </div>
                         <div class="ranking-item-valores">
                             <span class="ranking-temp" style="color:${item.status === 'Crítico' ? '#ef4444' : (item.status === 'Atenção' ? '#f59e0b' : '#10b981')}">${item.temp.toFixed(1)} °C</span>
@@ -650,20 +787,39 @@ function atualizarTabelaServidores() {
         .catch(err => console.error("Erro ao atualizar tabela:", err));
 }
 
+let paginaAtualTabela = 1;
+const itensPorPaginaTabela = 6;
+
 function renderizarTabela(servidores) {
     const tbody = document.getElementById("tbody_servidores");
     const countInfo = document.getElementById("tabela_mostrando_info");
+    const containerPaginacao = document.getElementById("paginacao_tabela");
     if (!tbody) return;
 
     tbody.innerHTML = "";
 
-    if (servidores.length === 0) {
+    if (!servidores || servidores.length === 0) {
         tbody.innerHTML = `<tr><td colspan="8" style="text-align:center;padding:24px;color:#64748b;">Nenhum servidor encontrado com os filtros aplicados.</td></tr>`;
-        if (countInfo) countInfo.textContent = "Mostrando 0 de 0 hosts monitorados";
+        if (countInfo) countInfo.innerHTML = "Mostrando <strong>0</strong> de <strong>0</strong> servidores monitorados";
+        if (containerPaginacao) {
+            containerPaginacao.innerHTML = `
+                <button class="page-btn" disabled>Anterior</button>
+                <button class="page-btn active">1</button>
+                <button class="page-btn" disabled>Próxima</button>
+            `;
+        }
         return;
     }
 
-    servidores.forEach(srv => {
+    const totalItens = servidores.length;
+    const totalPaginas = Math.ceil(totalItens / itensPorPaginaTabela) || 1;
+    if (paginaAtualTabela > totalPaginas) paginaAtualTabela = 1;
+
+    const inicio = (paginaAtualTabela - 1) * itensPorPaginaTabela;
+    const fim = Math.min(inicio + itensPorPaginaTabela, totalItens);
+    const servidoresPagina = servidores.slice(inicio, fim);
+
+    servidoresPagina.forEach(srv => {
         const tr = document.createElement("tr");
         if (srv.statusTermico === "Crítico") tr.classList.add("linha-critica");
 
@@ -727,7 +883,33 @@ function renderizarTabela(servidores) {
     });
 
     if (countInfo) {
-        countInfo.textContent = `Mostrando ${Math.min(5, servidores.length)} de ${servidores.length} hosts monitorados • Cluster ANTT Integrado`;
+        countInfo.innerHTML = `Mostrando <strong>${servidoresPagina.length}</strong> de <strong>${totalItens}</strong> servidores monitorados`;
+    }
+
+    if (containerPaginacao) {
+        let htmlPaginacao = `
+            <button class="page-btn" ${paginaAtualTabela <= 1 ? "disabled" : ""} onclick="mudarPaginaTabela(${paginaAtualTabela - 1})">Anterior</button>
+        `;
+        for (let p = 1; p <= totalPaginas; p++) {
+            htmlPaginacao += `
+                <button class="page-btn ${p === paginaAtualTabela ? "active" : ""}" onclick="mudarPaginaTabela(${p})">${p}</button>
+            `;
+        }
+        htmlPaginacao += `
+            <button class="page-btn" ${paginaAtualTabela >= totalPaginas ? "disabled" : ""} onclick="mudarPaginaTabela(${paginaAtualTabela + 1})">Próxima</button>
+        `;
+        containerPaginacao.innerHTML = htmlPaginacao;
+    }
+}
+
+function mudarPaginaTabela(novaPagina) {
+    paginaAtualTabela = novaPagina;
+    const inputBusca = document.getElementById("input_busca_tabela");
+    const termo = inputBusca ? inputBusca.value : "";
+    if (termo) {
+        filtrarTabelaLocal(termo);
+    } else {
+        renderizarTabela(cacheServidoresTabela);
     }
 }
 

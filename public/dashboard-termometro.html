@@ -182,75 +182,76 @@
                     <!-- KPI 1 -->
                     <div class="kpi-card">
                         <div class="kpi-header">
-                            <span class="kpi-title">TEMP. MÉDIA FROTA</span>
-                            <span class="kpi-badge estavel">Estável</span>
+                            <span class="kpi-title" id="kpi_title_1">TEMP. MÉDIA FROTA</span>
+                            <span class="kpi-badge estavel" id="kpi_badge_1">Estável</span>
                         </div>
                         <div class="kpi-value-box">
-                            <span class="kpi-value" id="kpi_temp_media">65.4</span>
-                            <span class="kpi-unit">°C</span>
+                            <span class="kpi-value" id="kpi_val_1">65.4</span>
+                            <span class="kpi-unit" id="kpi_unit_1">°C</span>
                         </div>
                         <div class="kpi-progress">
-                            <div class="kpi-progress-bar verde" id="bar_temp_media" style="width: 65.4%;"></div>
+                            <div class="kpi-progress-bar verde" id="bar_kpi_1" style="width: 65.4%;"></div>
                         </div>
                         <div class="kpi-subtext-grid">
-                            <span>Média SP: <strong>62.1°C</strong></span>
-                            <span>Base: <strong>8 Hosts</strong></span>
+                            <span id="kpi_sub_esq_1">Média SP: <strong>62.1°C</strong></span>
+                            <span id="kpi_sub_dir_1">Base: <strong>8 Hosts</strong></span>
                         </div>
                     </div>
 
                     <!-- KPI 2 -->
                     <div class="kpi-card">
                         <div class="kpi-header">
-                            <span class="kpi-title">TEMP. MÁXIMA DETECTADA</span>
-                            <span class="kpi-badge critico">Crítico</span>
+                            <span class="kpi-title" id="kpi_title_2">TEMP. MÁXIMA DETECTADA</span>
+                            <span class="kpi-badge critico" id="kpi_badge_2">Crítico</span>
                         </div>
                         <div class="kpi-value-box">
-                            <span class="kpi-value" id="kpi_temp_maxima" style="color:#ef4444">92.0</span>
-                            <span class="kpi-unit">°C</span>
+                            <span class="kpi-value" id="kpi_val_2" style="color:#ef4444">92.0</span>
+                            <span class="kpi-unit" id="kpi_unit_2">°C</span>
                         </div>
                         <div class="kpi-progress">
-                            <div class="kpi-progress-bar vermelho" id="bar_temp_maxima" style="width: 92.0%;"></div>
+                            <div class="kpi-progress-bar vermelho" id="bar_kpi_2" style="width: 92.0%;"></div>
                         </div>
                         <div class="kpi-subtext-grid">
-                            <span>Pico: <strong id="kpi_pico_horario">14:00</strong></span>
-                            <span>Host: <strong id="kpi_pico_host" style="color:#ef4444">SRV-AU03</strong></span>
+                            <span id="kpi_sub_esq_2">Pico: <strong>14:00</strong></span>
+                            <span id="kpi_sub_dir_2">Host: <strong style="color:#ef4444">SRV-AU03</strong></span>
                         </div>
                     </div>
 
                     <!-- KPI 3 -->
                     <div class="kpi-card">
                         <div class="kpi-header">
-                            <span class="kpi-title">USO MÉDIO CPU TOTAL</span>
-                            <span class="kpi-badge carga-alta">Carga Alta</span>
+                            <span class="kpi-title" id="kpi_title_3">USO MÉDIO CPU TOTAL</span>
+                            <span class="kpi-badge carga-alta" id="kpi_badge_3">Carga Alta</span>
                         </div>
                         <div class="kpi-value-box">
-                            <span class="kpi-value" id="kpi_cpu_media">71.8</span>
-                            <span class="kpi-unit">%</span>
+                            <span class="kpi-value" id="kpi_val_3">71.8</span>
+                            <span class="kpi-unit" id="kpi_unit_3">%</span>
                         </div>
                         <div class="kpi-progress">
-                            <div class="kpi-progress-bar laranja" id="bar_cpu_media" style="width: 71.8%;"></div>
+                            <div class="kpi-progress-bar laranja" id="bar_kpi_3" style="width: 71.8%;"></div>
                         </div>
                         <div class="kpi-subtext-grid">
-                            <span>Threshold: <strong>80%</strong></span>
-                            <span>Impacto: <strong>Leitura OCR</strong></span>
+                            <span id="kpi_sub_esq_3">Threshold: <strong>80%</strong></span>
+                            <span id="kpi_sub_dir_3">Impacto: <strong>Leitura OCR</strong></span>
                         </div>
                     </div>
 
                     <!-- KPI 4 -->
                     <div class="kpi-card">
                         <div class="kpi-header">
-                            <span class="kpi-title">SERVIDORES EM ALERTA</span>
-                            <span class="kpi-badge contador" id="kpi_badge_alerta">2 de 8</span>
+                            <span class="kpi-title" id="kpi_title_4">SERVIDORES EM ALERTA</span>
+                            <span class="kpi-badge contador" id="kpi_badge_4">2 de 8</span>
                         </div>
                         <div class="kpi-value-box">
-                            <span class="kpi-value" id="kpi_servidores_alerta">02 / 08 Ativos</span>
+                            <span class="kpi-value" id="kpi_val_4">02 / 08 Ativos</span>
+                            <span class="kpi-unit" id="kpi_unit_4" style="display:none"></span>
                         </div>
                         <div class="kpi-progress">
-                            <div class="kpi-progress-bar ambar" style="width: 25%;"></div>
+                            <div class="kpi-progress-bar ambar" id="bar_kpi_4" style="width: 25%;"></div>
                         </div>
-                        <div class="kpi-subtext-grid" id="kpi_sub_alerta">
-                            <span style="color:#ef4444;font-weight:600">1 Crítico (&gt;85°C)</span>
-                            <span>1 Atenção</span>
+                        <div class="kpi-subtext-grid">
+                            <span id="kpi_sub_esq_4"><span style="color:#ef4444;font-weight:600">1 Crítico (&gt;85°C)</span></span>
+                            <span id="kpi_sub_dir_4">1 Atenção</span>
                         </div>
                     </div>
                 </div>
@@ -259,10 +260,10 @@
                 <div class="iet-card">
                     <div class="iet-header">
                         <div class="iet-title">
-                            <span>Índice de Estresse Térmico Consolidado (IET)</span>
-                            <span class="iet-subinfo">• 8 Dispositivos Rack FreeFlow P1/P2/P3</span>
+                            <span id="iet_titulo">Índice de Estresse Térmico Consolidado (IET)</span>
+                            <span class="iet-subinfo" id="iet_subinfo">• 8 Dispositivos Rack FreeFlow P1/P2/P3</span>
                         </div>
-                        <div class="iet-legend">
+                        <div class="iet-legend" id="iet_legend">
                             <div class="iet-legend-item">
                                 <span class="legend-dot verde"></span>
                                 <span id="iet_txt_normal">Normal (&lt;70°C): 5 (62.5%)</span>
@@ -278,7 +279,7 @@
                         </div>
                     </div>
 
-                    <div class="iet-multi-bar">
+                    <div class="iet-multi-bar" id="iet_bar_container">
                         <div class="iet-segment normal" id="iet_seg_normal" style="width: 62.5%;"></div>
                         <div class="iet-segment atencao" id="iet_seg_atencao" style="width: 25.0%;"></div>
                         <div class="iet-segment critico" id="iet_seg_critico" style="width: 12.5%;"></div>
@@ -292,7 +293,7 @@
                     <div class="chart-card">
                         <div class="chart-header">
                             <div class="chart-title-area">
-                                <h3>Histórico de Temperatura (°C)</h3>
+                                <h3 id="titulo_chart_temp">Histórico de Temperatura (°C)</h3>
                                 <div class="chart-subtitle" id="sub_chart_temp">
                                     Duração contínua acima de 85°C: <strong class="destaque-red">22 min</strong> •
                                     SRV-AU03 Pico: <strong class="destaque-red">92.0°C</strong>
@@ -308,7 +309,7 @@
                     <div class="chart-card">
                         <div class="chart-header">
                             <div class="chart-title-area">
-                                <h3>Histórico de Utilização da CPU (%)</h3>
+                                <h3 id="titulo_chart_cpu">Histórico de Utilização da CPU (%)</h3>
                                 <div class="chart-subtitle" id="sub_chart_cpu">
                                     Pico: <strong style="color:#0284c7">92%</strong> | Média Período:
                                     <strong>58%</strong> • Carga Total Buffer ANTT
@@ -406,12 +407,13 @@
                     </div>
 
                     <div class="table-footer">
-                        <span id="tabela_mostrando_info">Mostrando 5 de 8 hosts monitorados • Cluster ANTT
-                            Integrado</span>
-                        <div class="pagination-controls">
-                            <button class="page-btn">Anterior</button>
-                            <button class="page-btn ativo">Pág 1 de 2</button>
-                            <button class="page-btn">Próxima</button>
+                        <span class="table-info" id="tabela_mostrando_info">
+                            Mostrando <strong id="contador_mostrados">6</strong> de <strong id="contador_total">6</strong> servidores monitorados
+                        </span>
+                        <div class="pagination" id="paginacao_tabela">
+                            <button class="page-btn" id="btn_pag_anterior" disabled>Anterior</button>
+                            <button class="page-btn active" id="btn_pag_1">1</button>
+                            <button class="page-btn" id="btn_pag_proxima" disabled>Próxima</button>
                         </div>
                     </div>
                 </div>
