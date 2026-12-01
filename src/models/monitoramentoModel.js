@@ -7,7 +7,9 @@ function montarFiltroEscopo(filtros, aliasConcessionaria, aliasServidor) {
     if (filtros && filtros.idConcessionaria) {
         condicoes.push(aliasServidor + ".fk_concessionaria = ?");
         valores.push(Number(filtros.idConcessionaria));
-    } else if (filtros && filtros.idEmpresa) {
+    }
+
+    if (filtros && filtros.idEmpresa) {
         condicoes.push(aliasConcessionaria + ".fk_empresa = ?");
         valores.push(Number(filtros.idEmpresa));
     }
