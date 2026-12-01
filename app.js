@@ -25,6 +25,7 @@ var servidoresRouter = require("./src/routes/servidores");
 var chamadosRouter = require("./src/routes/chamados");
 var monitoramentoRouter = require("./src/routes/monitoramento");
 var diagnosticoRouter = require("./src/routes/diagnosticos");
+var termometroRouter = require("./src/routes/termometro");
 
 app.use(express.json());
 app.use(express.urlencoded({ extended: false }));

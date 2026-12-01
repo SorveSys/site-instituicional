@@ -3,11 +3,6 @@ DROP DATABASE IF EXISTS sorvesys_db;
 CREATE DATABASE sorvesys_db;
 USE sorvesys_db;
 
-CREATE USER IF NOT EXISTS 'agente_pedagio'@'%' IDENTIFIED BY 'SenhaCaptura123!';
-GRANT SELECT, INSERT ON sorvesys_db.* TO 'agente_pedagio'@'%';
-GRANT UPDATE ON sorvesys_db.alerta TO 'agente_pedagio'@'%';
-FLUSH PRIVILEGES;
-
 CREATE TABLE empresa (
     id INT PRIMARY KEY AUTO_INCREMENT,
     nome_fantasia VARCHAR(200) NOT NULL,
@@ -127,6 +122,11 @@ CREATE TABLE chamado (
     CONSTRAINT chk_origem_chamado
         CHECK (origem IN ('Manual', 'Automatico'))
 );
+
+CREATE USER IF NOT EXISTS 'agente_pedagio'@'%' IDENTIFIED BY 'SenhaCaptura123!';
+GRANT SELECT, INSERT ON sorvesys_db.* TO 'agente_pedagio'@'%';
+GRANT UPDATE ON sorvesys_db.alerta TO 'agente_pedagio'@'%';
+FLUSH PRIVILEGES;
 
 -- Índices para consultas analíticas e dashboard executiva
 CREATE INDEX idx_rm_config_metrica_dt ON registro_monitoramento (fk_config, fk_metrica, dt_hora DESC);

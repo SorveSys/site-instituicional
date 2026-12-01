@@ -89,8 +89,7 @@ function listarServidoresComAlertasRecentes() {
             a.id AS id_alerta,
             a.categoria,
             r.valor,
-            r.dt_hora,
-            max_srv.max_dt
+            r.dt_hora
         FROM servidor s
         LEFT JOIN concessionaria c ON s.fk_concessionaria = c.id
         INNER JOIN config cfg ON cfg.fk_servidor = s.id
