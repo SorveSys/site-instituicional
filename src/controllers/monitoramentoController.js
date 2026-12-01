@@ -48,7 +48,7 @@ function calcularStatusServidor(row) {
         alertaCat === "critico" ||
         (conectividade !== null && conectividade === 0) ||
         (cpu !== null && cpu >= 85) ||
-        (temp !== null && temp >= 85) ||
+        (temp !== null && temp >= 80) ||
         (ram !== null && ram >= 85) ||
         (disco !== null && disco >= 85) ||
         (lat !== null && lat >= 20)
@@ -280,6 +280,15 @@ function obterDashboard(req, res) {
                 }
 
                 var servidor = normalizarServidor(linhasServidor[0]);
+
+                if (
+                    (filtros.idConcessionaria && servidor.fk_concessionaria !== filtros.idConcessionaria) ||
+                    (!filtros.idConcessionaria && filtros.idEmpresa && servidor.fk_empresa !== filtros.idEmpresa)
+                ) {
+                    return res.status(403).json({
+                        mensagem: "Você não tem permissão para visualizar este servidor."
+                    });
+                }
                 var historico = linhasHistorico.map(function (h) {
                     return {
                         dt_hora: h.dt_hora,

@@ -20,8 +20,11 @@ var app = express();
 var indexRouter = require("./src/routes/index");
 var usuarioRouter = require("./src/routes/usuarios");
 var empresasRouter = require("./src/routes/empresas");
+var concessionariaRouter = require("./src/routes/concessionaria");
 var servidoresRouter = require("./src/routes/servidores");
-var termometroRouter = require("./src/routes/termometro");
+var chamadosRouter = require("./src/routes/chamados");
+var monitoramentoRouter = require("./src/routes/monitoramento");
+var diagnosticoRouter = require("./src/routes/diagnosticos");
 
 app.use(express.json());
 app.use(express.urlencoded({ extended: false }));
@@ -33,11 +36,16 @@ var paginas = {
     "/": "index.html",
     "/login": "login.html",
     "/cadastro": "cadastro-empresa.html",
+    "/cadastro-concessionaria": "cadastro-concessionaria.html",
     "/cadastro-servidor": "cadastro-servidor.html",
     "/cadastro-empresa": "cadastro-empresa.html",
     "/cadastro-usuario": "cadastro-usuario.html",
     "/overview": "overview.html",
+    "/overview-gestor": "dashboard-executiva.html",
+    "/dashboard-executiva": "dashboard-executiva.html",
     "/dashboard": "dashboard.html",
+    "/dashboardMelissa": "dashboardMelissa.html",
+    "/diagnostico": "diagnostico.html",
     "/dashboard-termometro": "dashboard-termometro.html",
     "/monitoramento-danilo": "dashboard-termometro.html",
 };
@@ -51,7 +59,11 @@ Object.keys(paginas).forEach(function (rota) {
 app.use("/", indexRouter);
 app.use("/usuarios", usuarioRouter);
 app.use("/empresas", empresasRouter);
+app.use("/concessionarias", concessionariaRouter);
 app.use("/servidores", servidoresRouter);
+app.use("/chamados", chamadosRouter);
+app.use("/monitoramento", monitoramentoRouter);
+app.use("/diagnosticos", diagnosticoRouter);
 app.use("/termometro", termometroRouter);
 
 app.listen(PORTA_APP, "0.0.0.0", function () {

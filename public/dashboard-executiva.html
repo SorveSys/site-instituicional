@@ -1,0 +1,352 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+
+<head>
+    <meta charset="UTF-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Overview Executivo | SorveSys</title>
+
+    <link rel="icon" href="./assets/LOGO_SORVESYS.png">
+    <link rel="stylesheet" href="./css/gerenciamento.css">
+    <link rel="stylesheet" href="./css/dashboard-executiva.css">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap"
+        rel="stylesheet">
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+    <script src="./js/sessao.js"></script>
+    <script src="./js/gerenciamento-comum.js"></script>
+</head>
+
+<body>
+    <!-- ==================== HEADER / NAVBAR SUPERIOR ==================== -->
+    <header class="topbar">
+        <div class="topbar-brand">
+            <a href="dashboard-executiva.html" title="SorveSys - Overview Executivo">
+                <img src="./assets/icons/login/Logo-SorveSys-Fundo-Escuro.svg" alt="SorveSys – Monitoramento de Sistemas Rodoviários">
+            </a>
+        </div>
+
+        <nav class="topbar-nav" aria-label="Navegação Principal">
+            <a href="dashboard-executiva.html" class="nav-link ativo" aria-current="page">Overview</a>
+            <a href="concessionarias.html" class="nav-link">Concessionarias</a>
+            <a href="usuarios.html" class="nav-link">Usuários</a>
+            <a href="servidores.html" class="nav-link">Servidores</a>
+        </nav>
+
+        <div class="topbar-user">
+            <div class="user-pill">
+                <span id="nome_usuario_header">Carregando...</span>
+                <div class="user-avatar" id="avatar_usuario_header" title="Perfil do Usuário">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor">
+                        <path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/>
+                    </svg>
+                </div>
+            </div>
+            <button type="button" class="btn-logout-topbar" onclick="sairSistema()" title="Sair da conta">Sair</button>
+        </div>
+    </header>
+
+    <!-- ==================== CONTEÚDO PRINCIPAL ==================== -->
+    <main class="container exec-container">
+
+        <!-- Cabeçalho exclusivo para impressão/PDF -->
+        <div class="print-header">
+            <div>
+                <strong>SorveSys — Relatório Executivo Consolidado de Praças de Pedágio</strong>
+                <p id="print_subtitulo">Visão consolidada de criticidade, hardware afetado e SLA</p>
+            </div>
+            <span id="print_data_emissao" class="mono"></span>
+        </div>
+
+        <!-- Barra Superior da Dashboard (alinhada ao Wireframe + Identidade SorveSys) -->
+        <section class="exec-hero">
+            <div class="exec-hero-info">
+                <div class="exec-hero-title-row">
+                    <h1 class="page-title">Visão Geral <span class="exec-badge-pracas" id="badge_total_pracas">0 Praças</span></h1>
+                </div>
+                <p class="page-subtitle">
+                    Monitoramento consolidado de criticidade, alertas ativos e saúde de hardware das praças de pedágio
+                    <span class="exec-sync-tag">
+                        <i class="sync-dot"></i>
+                        Atualizado: <b id="hora_atualizado">--:--</b>
+                    </span>
+                </p>
+            </div>
+
+            <div class="exec-hero-actions">
+                <a href="concessionarias.html" class="btn-secondary-action" title="Ir para o gerenciamento e listagem de praças">
+                    <img src="./assets/icons/overview/ICON-GRID.svg" class="ico-btn" alt="">
+                    Mapa de Praças
+                </a>
+
+                <button type="button" class="btn-secondary-action" onclick="abrirModalSla()">
+                    <img src="./assets/icons/overview/ICON-TRENDING.svg" class="ico-btn" alt="">
+                    Histórico SLA
+                </button>
+
+                <div class="export-dropdown" id="export_dropdown">
+                    <button type="button" class="btn-primary-action" id="btn_exportar_menu" onclick="alternarMenuExportacao(event)" aria-expanded="false">
+                        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M12 3v12m0 0-4-4m4 4 4-4M4 20h16"/>
+                        </svg>
+                        Exportar PDF/CSV
+                    </button>
+                    <div class="export-menu" id="export_menu" role="menu">
+                        <button type="button" class="export-option" onclick="exportarCsv()">
+                            <strong>Exportar CSV (Planilha)</strong>
+                            <small>KPIs + ranking completo de praças</small>
+                        </button>
+                        <button type="button" class="export-option" onclick="exportarPdf()">
+                            <strong>Exportar PDF (Relatório)</strong>
+                            <small>Layout executivo formatado para impressão</small>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Alerta de feedback / erro de conexão -->
+        <div class="exec-feedback" id="exec_feedback" style="display: none;"></div>
+
+        <!-- ==================== 4 KPIS DE RESUMO GERAL ==================== -->
+        <section class="exec-kpis" aria-label="Indicadores Principais">
+            <article class="exec-kpi kpi-critico">
+                <div class="exec-kpi-topo">
+                    <span class="exec-kpi-label">PRAÇAS CRÍTICAS</span>
+                    <div class="exec-kpi-icon">
+                        <img src="./assets/icons/overview/ICON-OFFLINE.svg" alt="">
+                    </div>
+                </div>
+                <div class="exec-kpi-valor">
+                    <strong id="kpi_pracas_criticas">0</strong>
+                    <span class="exec-kpi-denom">/ <b id="kpi_pracas_total">0</b></span>
+                </div>
+                <p class="exec-kpi-meta" id="kpi_criticas_delta">Carregando comparativo...</p>
+            </article>
+
+            <article class="exec-kpi kpi-alerta">
+                <div class="exec-kpi-topo">
+                    <span class="exec-kpi-label">ALERTAS ATIVOS</span>
+                    <div class="exec-kpi-icon">
+                        <img src="./assets/icons/overview/ICON-ALERTA.svg" alt="">
+                    </div>
+                </div>
+                <div class="exec-kpi-valor">
+                    <strong id="kpi_alertas_ativos">0</strong>
+                </div>
+                <p class="exec-kpi-meta" id="kpi_alertas_detalhe">0 Críticos • 0 Alertas</p>
+            </article>
+
+            <article class="exec-kpi kpi-hardware">
+                <div class="exec-kpi-topo">
+                    <span class="exec-kpi-label">HARDWARE AFETADO</span>
+                    <div class="exec-kpi-icon">
+                        <img src="./assets/icons/overview/ICON-CPU.svg" alt="">
+                    </div>
+                </div>
+                <div class="exec-kpi-valor">
+                    <strong id="kpi_hardware_afetado">0</strong>
+                </div>
+                <p class="exec-kpi-meta">Componentes únicos</p>
+            </article>
+
+            <article class="exec-kpi kpi-sla" id="card_kpi_sla">
+                <div class="exec-kpi-topo">
+                    <span class="exec-kpi-label">DISPONIBILIDADE</span>
+                    <div class="exec-kpi-icon">
+                        <img src="./assets/icons/overview/ICON-ESCUDO.svg" alt="">
+                    </div>
+                </div>
+                <div class="exec-kpi-valor">
+                    <strong id="kpi_disponibilidade">--%</strong>
+                </div>
+                <p class="exec-kpi-meta" id="kpi_sla_meta">Meta: 99,5%</p>
+            </article>
+        </section>
+
+        <!-- ==================== 3 GRÁFICOS CENTRAIS ==================== -->
+        <section class="exec-charts" aria-label="Análise Visual Consolidada">
+            <!-- Gráfico 1: Saúde das Praças (Donut) -->
+            <article class="exec-card">
+                <div class="exec-card-header">
+                    <h2>Saúde das Praças</h2>
+                </div>
+                <div class="saude-corpo">
+                    <div class="saude-donut-wrap">
+                        <canvas id="grafico_saude_pracas"></canvas>
+                    </div>
+                    <ul class="saude-legenda" id="legenda_saude_pracas">
+                        <li><span class="dot dot-critico"></span><b id="leg_criticas">0</b> Críticas</li>
+                        <li><span class="dot dot-alerta"></span><b id="leg_alerta">0</b> Alerta</li>
+                        <li><span class="dot dot-normal"></span><b id="leg_normal">0</b> Normal</li>
+                    </ul>
+                </div>
+            </article>
+
+            <!-- Gráfico 2: Gargalos por Hardware -->
+            <article class="exec-card">
+                <div class="exec-card-header">
+                    <h2>Gargalos por Hardware</h2>
+                    <span class="card-sub-badge">Componentes únicos</span>
+                </div>
+                <div class="gargalos-lista" id="lista_gargalos_hardware">
+                    <p class="estado-vazio-inline">Carregando componentes...</p>
+                </div>
+            </article>
+
+            <!-- Gráfico 3: Incidentes (7 Dias) -->
+            <article class="exec-card">
+                <div class="exec-card-header">
+                    <h2>Incidentes (7 Dias)</h2>
+                    <span class="delta-badge neutro" id="badge_variacao_7d">0%</span>
+                </div>
+                <div class="incidentes-chart-wrap">
+                    <canvas id="grafico_incidentes_7d"></canvas>
+                </div>
+            </article>
+        </section>
+
+        <!-- ==================== TABELA: TOP PRAÇAS PRIORITÁRIAS ==================== -->
+        <section class="exec-card exec-ranking-card" aria-label="Ranking Dinâmico de Criticidade">
+            <div class="exec-ranking-header">
+                <div>
+                    <h2>Top Praças Prioritárias (Ranking de Criticidade)</h2>
+                    <p>Classificação automática ponderada por gravidade, volume de alertas ativos, hardware afetado e conectividade</p>
+                </div>
+                <button type="button" class="btn-ver-ranking" id="btn_ver_ranking_completo" onclick="abrirModalRanking()">
+                    Ver Ranking Completo (<span id="lbl_ranking_total">0</span>) →
+                </button>
+            </div>
+
+            <div class="exec-table-wrap">
+                <table class="exec-table">
+                    <thead>
+                        <tr>
+                            <th>Pos.</th>
+                            <th>Praça / Rodovia</th>
+                            <th>Status</th>
+                            <th>Alertas</th>
+                            <th>Jira</th>
+                            <th class="col-acoes">Detalhes</th>
+                        </tr>
+                    </thead>
+                    <tbody id="corpo_ranking_top">
+                        <tr>
+                            <td colspan="6" class="tabela-vazia">Carregando ranking de criticidade...</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- ==================== MODAL: RANKING COMPLETO ==================== -->
+    <div class="exec-modal-overlay" id="modal_ranking" onclick="fecharModalPorOverlay(event, 'modal_ranking')">
+        <div class="exec-modal exec-modal-lg" role="dialog" aria-modal="true" aria-labelledby="titulo_modal_ranking">
+            <div class="exec-modal-header">
+                <div>
+                    <h2 id="titulo_modal_ranking">Ranking Completo de Criticidade</h2>
+                    <p>Todas as praças monitoradas ordenadas dinamicamente por risco operacional</p>
+                </div>
+                <button type="button" class="exec-modal-close" onclick="fecharModal('modal_ranking')" aria-label="Fechar">&times;</button>
+            </div>
+
+            <div class="exec-modal-filtros">
+                <div class="search-box exec-search">
+                    <img src="./assets/icons/overview/ICON-LUPA.svg" class="ico-btn" alt="">
+                    <input type="text" id="ipt_busca_ranking" placeholder="Buscar por praça, rodovia, cidade ou ticket Jira..." oninput="renderizarTabelaRankingCompleto()">
+                </div>
+
+                <select id="slt_status_ranking" class="exec-select" onchange="renderizarTabelaRankingCompleto()">
+                    <option value="">Todos os Status</option>
+                    <option value="critico">Crítico</option>
+                    <option value="alerta">Alerta</option>
+                    <option value="normal">Normal</option>
+                </select>
+
+                <select id="slt_rodovia_ranking" class="exec-select" onchange="renderizarTabelaRankingCompleto()">
+                    <option value="">Todas as Rodovias</option>
+                </select>
+            </div>
+
+            <div class="exec-modal-body">
+                <div class="exec-table-wrap">
+                    <table class="exec-table">
+                        <thead>
+                            <tr>
+                                <th>Pos.</th>
+                                <th>Praça / Rodovia</th>
+                                <th>Status</th>
+                                <th>Hardware Afetado</th>
+                                <th>Alertas</th>
+                                <th>SLA 24h</th>
+                                <th>Jira</th>
+                                <th class="col-acoes">Detalhes</th>
+                            </tr>
+                        </thead>
+                        <tbody id="corpo_ranking_completo">
+                            <tr>
+                                <td colspan="8" class="tabela-vazia">Carregando...</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== MODAL: HISTÓRICO SLA ==================== -->
+    <div class="exec-modal-overlay" id="modal_sla" onclick="fecharModalPorOverlay(event, 'modal_sla')">
+        <div class="exec-modal exec-modal-lg" role="dialog" aria-modal="true" aria-labelledby="titulo_modal_sla">
+            <div class="exec-modal-header">
+                <div>
+                    <h2 id="titulo_modal_sla">Histórico de Disponibilidade (SLA)</h2>
+                    <p>Evolução da disponibilidade das praças em relação à meta operacional de 99,5%</p>
+                </div>
+                <div class="sla-header-controls">
+                    <select id="slt_dias_sla" class="exec-select" onchange="carregarHistoricoSla()">
+                        <option value="7">Últimos 7 dias</option>
+                        <option value="14" selected>Últimos 14 dias</option>
+                        <option value="30">Últimos 30 dias</option>
+                    </select>
+                    <button type="button" class="exec-modal-close" onclick="fecharModal('modal_sla')" aria-label="Fechar">&times;</button>
+                </div>
+            </div>
+
+            <div class="exec-modal-body">
+                <div class="sla-chart-box">
+                    <canvas id="grafico_historico_sla"></canvas>
+                </div>
+
+                <h3 class="sla-subtitulo">Disponibilidade Atual por Praça (24h)</h3>
+                <div class="exec-table-wrap">
+                    <table class="exec-table">
+                        <thead>
+                            <tr>
+                                <th>Praça / Rodovia</th>
+                                <th>Status</th>
+                                <th>Disponibilidade</th>
+                                <th>Conformidade Meta (99,5%)</th>
+                            </tr>
+                        </thead>
+                        <tbody id="corpo_tabela_sla">
+                            <tr>
+                                <td colspan="4" class="tabela-vazia">Carregando histórico de SLA...</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="./js/dashboard-executiva.js"></script>
+</body>
+
+</html>
