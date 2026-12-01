@@ -48,7 +48,7 @@ function calcularStatusServidor(row) {
         alertaCat === "critico" ||
         (conectividade !== null && conectividade === 0) ||
         (cpu !== null && cpu >= 85) ||
-        (temp !== null && temp >= 85) ||
+        (temp !== null && temp >= 80) ||
         (ram !== null && ram >= 85) ||
         (disco !== null && disco >= 85) ||
         (lat !== null && lat >= 20)

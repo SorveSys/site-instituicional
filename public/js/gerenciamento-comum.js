@@ -77,7 +77,7 @@ function sairSistema() {
 
 function avisarOverviewEmDesenvolvimento(event) {
     if (event) event.preventDefault();
-    alert("A tela de Overview do Gestor ainda está em desenvolvimento.");
+    window.location.href = "dashboard-executiva.html";
     return false;
 }
 
