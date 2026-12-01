@@ -1,5 +1,7 @@
 // var ambiente_processo = 'producao';
 var ambiente_processo = 'desenvolvimento';
+// var ambiente_processo = 'producao';
+var ambiente_processo = 'desenvolvimento';
 
 var caminho_env = ambiente_processo === 'producao' ? '.env' : '.env.dev';
 // Acima, temos o uso do operador ternário para definir o caminho do arquivo .env
@@ -44,6 +46,8 @@ var paginas = {
     "/dashboard": "dashboard.html",
     "/dashboardMelissa": "dashboardMelissa.html",
     "/diagnostico": "diagnostico.html",
+    "/dashboard-termometro": "dashboard-termometro.html",
+    "/monitoramento-danilo": "dashboard-termometro.html",
 };
 
 Object.keys(paginas).forEach(function (rota) {
@@ -60,6 +64,7 @@ app.use("/servidores", servidoresRouter);
 app.use("/chamados", chamadosRouter);
 app.use("/monitoramento", monitoramentoRouter);
 app.use("/diagnosticos", diagnosticoRouter);
+app.use("/termometro", termometroRouter);
 
 app.listen(PORTA_APP, "0.0.0.0", function () {
     console.log(`
