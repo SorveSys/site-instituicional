@@ -256,40 +256,10 @@
                     </div>
                 </div>
 
-                <!-- CONSOLIDATED IET BAR BANNER -->
-                <div class="iet-card">
-                    <div class="iet-header">
-                        <div class="iet-title">
-                            <span id="iet_titulo">Índice de Estresse Térmico Consolidado (IET)</span>
-                            <span class="iet-subinfo" id="iet_subinfo">• 8 Dispositivos Rack FreeFlow P1/P2/P3</span>
-                        </div>
-                        <div class="iet-legend" id="iet_legend">
-                            <div class="iet-legend-item">
-                                <span class="legend-dot verde"></span>
-                                <span id="iet_txt_normal">Normal (&lt;70°C): 5 (62.5%)</span>
-                            </div>
-                            <div class="iet-legend-item">
-                                <span class="legend-dot ambar"></span>
-                                <span id="iet_txt_atencao">Atenção (70-85°C): 2 (25.0%)</span>
-                            </div>
-                            <div class="iet-legend-item">
-                                <span class="legend-dot vermelho"></span>
-                                <span id="iet_txt_critico">Crítico (&gt;85°C): 1 (12.5%)</span>
-                            </div>
-                        </div>
-                    </div>
-
-                    <div class="iet-multi-bar" id="iet_bar_container">
-                        <div class="iet-segment normal" id="iet_seg_normal" style="width: 62.5%;"></div>
-                        <div class="iet-segment atencao" id="iet_seg_atencao" style="width: 25.0%;"></div>
-                        <div class="iet-segment critico" id="iet_seg_critico" style="width: 12.5%;"></div>
-                    </div>
-                </div>
-
-                <!-- 2x2 ANALYTICS CHARTS GRID -->
+                <!-- 2x2 ANALYTICS & TABLE GRID -->
                 <div class="charts-grid">
 
-                    <!-- CHART 1: HISTÓRICO DE TEMPERATURA -->
+                    <!-- CARD 1: HISTÓRICO DE TEMPERATURA -->
                     <div class="chart-card">
                         <div class="chart-header">
                             <div class="chart-title-area">
@@ -305,7 +275,7 @@
                         </div>
                     </div>
 
-                    <!-- CHART 2: HISTÓRICO DE UTILIZAÇÃO DA CPU -->
+                    <!-- CARD 2: HISTÓRICO DE UTILIZAÇÃO DA CPU -->
                     <div class="chart-card">
                         <div class="chart-header">
                             <div class="chart-title-area">
@@ -321,12 +291,12 @@
                         </div>
                     </div>
 
-                    <!-- CHART 3: DISPERSÃO TEMPERATURA X CPU -->
-                    <div class="chart-card">
+                    <!-- CARD 3: DISPERSÃO TEMPERATURA X CPU -->
+                    <div class="chart-card chart-card-dispersao">
                         <div class="chart-header">
                             <div class="chart-title-area">
                                 <h3>Relação: Temperatura (°C) vs Uso de CPU (%)</h3>
-                                <div class="chart-subtitle">Dispersão multivariada para detecção de anomalia mecânica
+                                <div class="chart-subtitle" id="sub_chart_disp">Dispersão multivariada para detecção de anomalia mecânica
                                 </div>
                             </div>
                             <div class="chart-header-badges">
@@ -334,7 +304,7 @@
                                 <span class="chart-header-badge alerta" id="disp_criticos">1 Crítico</span>
                             </div>
                         </div>
-                        <div class="chart-canvas-container">
+                        <div class="chart-canvas-container chart-canvas-dispersao">
                             <canvas id="chart_dispersao"></canvas>
                         </div>
                         <div class="diagnostico-box">
@@ -347,75 +317,57 @@
                         </div>
                     </div>
 
-                    <!-- CHART 4: RANKING TÉRMICO -->
-                    <div class="chart-card">
-                        <div class="chart-header">
-                            <div class="chart-title-area">
-                                <h3>Ranking Térmico por Servidor</h3>
-                                <div class="chart-subtitle">Ordenação decrescente de temperatura</div>
+                    <!-- CARD 4: SITUAÇÃO INDIVIDUAL DOS SERVIDORES E AÇÕES RECOMENDADAS -->
+                    <div class="chart-card table-card" id="tabela_servidores_ancora">
+                        <div class="table-header">
+                            <div class="table-title-area">
+                                <h3>Situação Individual dos Servidores e Ações Recomendadas</h3>
+                                <div class="table-subtitle">Sensores de hardware via IPMI v2.0 e agente local SorveSys</div>
                             </div>
-                            <span class="chart-header-badge info">Top 5 Hosts</span>
+
+                            <div class="table-search-box">
+                                <svg class="table-search-icon" width="13" height="13" viewBox="0 0 24 24" fill="none"
+                                    stroke="currentColor" stroke-width="2">
+                                    <circle cx="11" cy="11" r="8"></circle>
+                                    <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                                </svg>
+                                <input type="text" id="input_busca_tabela" class="table-search-input"
+                                    placeholder="Filtrar por host, IP ou função...">
+                            </div>
                         </div>
-                        <div class="ranking-list" id="ranking_container">
-                            <!-- Inserido dinamicamente via JS -->
+
+                        <div class="custom-table-wrapper">
+                            <table class="custom-table">
+                                <thead>
+                                    <tr>
+                                        <th>Servidor / Função</th>
+                                        <th>IP / Praça</th>
+                                        <th>Temp. Atual</th>
+                                        <th>CPU (%)</th>
+                                        <th>Ventoinha</th>
+                                        <th>Latência CCO</th>
+                                        <th>Status Térmico</th>
+                                        <th>Ações Imediatas</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="tbody_servidores">
+                                    <!-- Inserido dinamicamente via JS -->
+                                </tbody>
+                            </table>
                         </div>
-                        <div class="ranking-footer">
-                            <span id="ranking_ambiente">Rack P1: 22.5°C Ambiente</span>
-                            <a href="#tabela_servidores_ancora">Ver 8 Hosts »</a>
+
+                        <div class="table-footer">
+                            <span class="table-info" id="tabela_mostrando_info">
+                                Mostrando <strong id="contador_mostrados">4</strong> de <strong id="contador_total">8</strong> servidores monitorados
+                            </span>
+                            <div class="pagination" id="paginacao_tabela">
+                                <button class="page-btn" id="btn_pag_anterior" disabled>Anterior</button>
+                                <button class="page-btn active" id="btn_pag_1">1</button>
+                                <button class="page-btn" id="btn_pag_proxima" disabled>Próxima</button>
+                            </div>
                         </div>
                     </div>
 
-                </div>
-
-                <!-- INDIVIDUAL SERVERS TABLE -->
-                <div class="table-card" id="tabela_servidores_ancora">
-                    <div class="table-header">
-                        <div class="table-title-area">
-                            <h3>Situação Individual dos Servidores e Ações Recomendadas</h3>
-                            <div class="table-subtitle">Sensores de hardware via IPMI v2.0 e agente local SorveSys</div>
-                        </div>
-
-                        <div class="table-search-box">
-                            <svg class="table-search-icon" width="13" height="13" viewBox="0 0 24 24" fill="none"
-                                stroke="currentColor" stroke-width="2">
-                                <circle cx="11" cy="11" r="8"></circle>
-                                <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
-                            </svg>
-                            <input type="text" id="input_busca_tabela" class="table-search-input"
-                                placeholder="Filtrar por host, IP ou função...">
-                        </div>
-                    </div>
-
-                    <div class="custom-table-wrapper">
-                        <table class="custom-table">
-                            <thead>
-                                <tr>
-                                    <th>Servidor / Função</th>
-                                    <th>IP / Praça</th>
-                                    <th>Temp. Atual</th>
-                                    <th>CPU (%)</th>
-                                    <th>Ventoinha</th>
-                                    <th>Latência CCO</th>
-                                    <th>Status Térmico</th>
-                                    <th>Ações Imediatas</th>
-                                </tr>
-                            </thead>
-                            <tbody id="tbody_servidores">
-                                <!-- Inserido dinamicamente via JS -->
-                            </tbody>
-                        </table>
-                    </div>
-
-                    <div class="table-footer">
-                        <span class="table-info" id="tabela_mostrando_info">
-                            Mostrando <strong id="contador_mostrados">6</strong> de <strong id="contador_total">6</strong> servidores monitorados
-                        </span>
-                        <div class="pagination" id="paginacao_tabela">
-                            <button class="page-btn" id="btn_pag_anterior" disabled>Anterior</button>
-                            <button class="page-btn active" id="btn_pag_1">1</button>
-                            <button class="page-btn" id="btn_pag_proxima" disabled>Próxima</button>
-                        </div>
-                    </div>
                 </div>
 
             </div>

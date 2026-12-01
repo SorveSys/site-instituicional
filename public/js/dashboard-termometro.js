@@ -26,14 +26,14 @@ document.addEventListener("DOMContentLoaded", function () {
 });
 
 function configurarEventos() {
-    // Toggle Período (1h, 6h, 24h, 7d)
+    // Toggle Período (1h, 6h, 24h, 7d) - Atualiza TODA a dashboard (KPIs, IET, Gráficos, Dispersão, Ranking e Tabela)
     const botoesPeriodo = document.querySelectorAll(".period-btn");
     botoesPeriodo.forEach(function (btn) {
         btn.addEventListener("click", function () {
             botoesPeriodo.forEach(b => b.classList.remove("ativo"));
             this.classList.add("ativo");
             periodoSelecionado = this.getAttribute("data-periodo");
-            atualizarHistorico();
+            atualizarDashboard();
         });
     });
 
@@ -125,7 +125,7 @@ function renderizarChipsServidores(container, lista) {
     };
     container.appendChild(btnTodos);
 
-    // 2. Filtra e ordena para colocar o servidor CRÍTICO logo ao lado de "Todos os Servidores"
+    // 2. Filtra, ordena pelo maior risco térmico e limita a no máximo 7 servidores visíveis na aba
     const servidoresValidos = lista.filter(s => s && s.id !== "todos");
     servidoresValidos.sort((a, b) => {
         const tempA = extrairTemperatura(a);
@@ -133,8 +133,10 @@ function renderizarChipsServidores(container, lista) {
         return tempB - tempA;
     });
 
+    const servidoresLimitados = servidoresValidos.slice(0, 7);
+
     // 3. Renderiza cada chip
-    servidoresValidos.forEach(s => {
+    servidoresLimitados.forEach(s => {
         const host = extrairHost(s);
         const temp = extrairTemperatura(s);
         const isCritico = s.statusTermico === "Crítico" || s.isCritico || temp >= 85.0 || (s.nome && s.nome.includes("Crítico"));
@@ -458,7 +460,6 @@ function atualizarDashboard(silencioso = false) {
     atualizarKpis();
     atualizarHistorico();
     atualizarDispersao();
-    atualizarRanking();
     atualizarTabelaServidores();
 
     // Atualiza relógio de sincronização
@@ -474,7 +475,8 @@ function atualizarDashboard(silencioso = false) {
 /* 1. ATUALIZAR KPIS E BARRA IET (DUAL-MODE: CONSOLIDADO E INDIVIDUAL) */
 function atualizarKpis() {
     const params = new URLSearchParams({
-        servidor: servidorSelecionado
+        servidor: servidorSelecionado,
+        periodo: periodoSelecionado
     });
 
     fetch(`/termometro/kpis?${params.toString()}`)
@@ -691,7 +693,8 @@ function atualizarHistorico() {
 /* 3. ATUALIZAR DISPERSÃO (SCATTER) */
 function atualizarDispersao() {
     const params = new URLSearchParams({
-        servidor: servidorSelecionado
+        servidor: servidorSelecionado,
+        periodo: periodoSelecionado
     });
 
     fetch(`/termometro/dispersao?${params.toString()}`)
@@ -714,10 +717,12 @@ function atualizarDispersao() {
                 chartDispersaoInstance.update("none");
             }
 
+            const elSubDisp = document.getElementById("sub_chart_disp");
             const elR2 = document.getElementById("disp_r2");
             const elCriticos = document.getElementById("disp_criticos");
             const elDiag = document.getElementById("disp_diagnostico_texto");
 
+            if (elSubDisp && data.subtitulo) elSubDisp.textContent = data.subtitulo;
             if (elR2) elR2.textContent = `R² = ${data.r2}`;
             if (elCriticos) elCriticos.textContent = `${data.criticos} Crítico`;
             if (elDiag && data.diagnostico) {
@@ -727,48 +732,56 @@ function atualizarDispersao() {
         .catch(err => console.error("Erro ao atualizar dispersão:", err));
 }
 
-/* 4. ATUALIZAR RANKING TÉRMICO (DESTACANDO SERVIDOR SELECIONADO) */
+/* 4. ATUALIZAR RANKING TÉRMICO (MAIOR TEMPERATURA NO PERÍODO + DESTAQUE SELECIONADO) */
 function atualizarRanking() {
     const params = new URLSearchParams({
-        servidor: servidorSelecionado
+        servidor: servidorSelecionado,
+        periodo: periodoSelecionado
     });
 
     fetch(`/termometro/ranking?${params.toString()}`)
         .then(res => res.json())
         .then(data => {
             const container = document.getElementById("ranking_container");
+            const elSubRanking = document.getElementById("sub_chart_ranking");
+            if (elSubRanking && data.subtitulo) elSubRanking.textContent = data.subtitulo;
+
             if (!container || !data.ranking) return;
 
             container.innerHTML = "";
-            data.ranking.forEach(item => {
-                const percentBar = Math.min(100, Math.max(10, item.temp));
-                const div = document.createElement("div");
-                div.className = "ranking-item" + (item.selecionado ? " selecionado" : "");
+            if (data.ranking.length === 0) {
+                container.innerHTML = `<div style="padding:18px;text-align:center;color:#64748b;font-size:12px;">Nenhum registro de temperatura encontrado neste período.</div>`;
+            } else {
+                data.ranking.forEach(item => {
+                    const percentBar = Math.min(100, Math.max(10, item.temp));
+                    const div = document.createElement("div");
+                    div.className = "ranking-item" + (item.selecionado ? " selecionado" : "");
 
-                const tagSelecionado = item.selecionado ? `<span class="ranking-tag-selecionado">SELECIONADO</span>` : "";
+                    const tagSelecionado = item.selecionado ? `<span class="ranking-tag-selecionado">SELECIONADO</span>` : "";
 
-                div.innerHTML = `
-                    <div class="ranking-item-topo">
-                        <div class="ranking-item-nome">
-                            <span>${item.posicao}. ${item.host}</span>
-                            <span class="ranking-item-funcao">(${item.funcao})</span>
-                            ${tagSelecionado}
+                    div.innerHTML = `
+                        <div class="ranking-item-topo">
+                            <div class="ranking-item-nome">
+                                <span>${item.posicao}. ${item.host}</span>
+                                <span class="ranking-item-funcao">(${item.funcao})</span>
+                                ${tagSelecionado}
+                            </div>
+                            <div class="ranking-item-valores">
+                                <span class="ranking-temp" style="color:${item.status === 'Crítico' ? '#ef4444' : (item.status === 'Atenção' ? '#f59e0b' : '#10b981')}">${item.temp.toFixed(1)} °C</span>
+                                <span class="ranking-badge ${item.badgeClass}">${item.status}</span>
+                            </div>
                         </div>
-                        <div class="ranking-item-valores">
-                            <span class="ranking-temp" style="color:${item.status === 'Crítico' ? '#ef4444' : (item.status === 'Atenção' ? '#f59e0b' : '#10b981')}">${item.temp.toFixed(1)} °C</span>
-                            <span class="ranking-badge ${item.badgeClass}">${item.status}</span>
+                        <div class="ranking-bar-track">
+                            <div class="ranking-bar-fill ${item.classeCss}" style="width: ${percentBar}%"></div>
                         </div>
-                    </div>
-                    <div class="ranking-bar-track">
-                        <div class="ranking-bar-fill ${item.classeCss}" style="width: ${percentBar}%"></div>
-                    </div>
-                    <div class="ranking-item-sub">
-                        <span>CPU: <strong>${item.cpu}%</strong></span>
-                        <span>Delta: <strong>${item.delta}</strong></span>
-                    </div>
-                `;
-                container.appendChild(div);
-            });
+                        <div class="ranking-item-sub">
+                            <span>CPU Méd: <strong>${item.cpu}%</strong></span>
+                            <span>Delta: <strong>${item.delta}</strong></span>
+                        </div>
+                    `;
+                    container.appendChild(div);
+                });
+            }
 
             const elAmbiente = document.getElementById("ranking_ambiente");
             if (elAmbiente) elAmbiente.textContent = data.tempAmbiente;
@@ -778,7 +791,12 @@ function atualizarRanking() {
 
 /* 5. ATUALIZAR TABELA DE SERVIDORES */
 function atualizarTabelaServidores() {
-    fetch(`/termometro/servidores`)
+    const params = new URLSearchParams({
+        servidor: servidorSelecionado,
+        periodo: periodoSelecionado
+    });
+
+    fetch(`/termometro/servidores?${params.toString()}`)
         .then(res => res.json())
         .then(data => {
             cacheServidoresTabela = data.servidores || [];
@@ -788,7 +806,7 @@ function atualizarTabelaServidores() {
 }
 
 let paginaAtualTabela = 1;
-const itensPorPaginaTabela = 6;
+const itensPorPaginaTabela = 3;
 
 function renderizarTabela(servidores) {
     const tbody = document.getElementById("tbody_servidores");
@@ -963,6 +981,9 @@ function verTelemetria(host) {
             targetId = c.getAttribute("data-id");
         }
     });
+    if (targetId === "todos" && Array.isArray(cacheServidoresTabela)) {
+        const encontrado = cacheServidoresTabela.find(s => s.host === host);
+        if (encontrado) targetId = encontrado.id;
+    }
     selecionarServidorChip(targetId, host);
-    window.scrollTo({ top: 120, behavior: 'smooth' });
 }
