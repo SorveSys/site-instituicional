@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="pt-PT">
+<html lang="pt-BR">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -8,297 +8,169 @@
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 </head>
 <body>
-  <button id="btnMenuMobile" class="menu-hamburguer" type="button" aria-label="Abrir menu">
-    <span></span>
-    <span></span>
-    <span></span>
-  </button>
   <div id="menuFundo" class="menu-fundo"></div>
 
-  <div class="app">
+  <div class="layout">
     <aside id="sidebar" class="sidebar">
       <div class="sidebar-topo">
-        <div class="marca-icone">SN</div>
-        <div class="marca-texto">
-          <div class="marca-nome">SorveSys NOC</div>
-          <small>Monitoramento Rodoviário</small>
-        </div>
+        <span class="marca">SorveSys</span>
+        <span class="submarca">NOC · Rede</span>
       </div>
 
-      <nav class="sidebar-nav">
-        <div class="nav-secao">Principal</div>
-        <a href="/public/dashboard.html" class="nav-item">
-          <span>Dashboard Geral</span>
-          <em>9</em>
-        </a>
-        <a href="#" class="nav-item ativo">
-          <span>Monitoramento Rede</span>
-        </a>
-        <a href="#" class="nav-item">
-          <span>Servidores</span>
-        </a>
+      <nav class="menu">
+        <a href="../dashboard.html" class="ativo">Dashboard Geral</a>
+        <a href="../overview.html" class="ativo">Overview</a>
       </nav>
+      
+
+      <div class="usuario-card">
+  <div id="avatarUsuario" class="usuario-avatar">US</div>
+  <div class="usuario-info">
+    <strong id="nomeUsuarioOperador">-</strong>
+    <small id="subtituloUsuarioOperador">Operador NOC · -</small>
+  </div>
+</div>
 
       <div class="sidebar-rodape">
-        <div class="operador">
-          <div class="operador-avatar">OP</div>
-          <div class="operador-info">
-            <strong>Operador NOC #409</strong>
-            <small>Telemetria Rodoviária</small>
-          </div>
-          <button type="button" class="btn-sair" title="Sair">Sair</button>
-        </div>
+        <small class="mono">Config #<span id="idConfig">-</span></small>
       </div>
     </aside>
 
-    <main class="main">
-      <header class="page-header">
-        <div>
-          <h1>
-            Monitoramento de Rede · <span id="nomeServidor" class="mono">transito</span>
-            <span id="tipoServidor" class="contador">transito</span>
-          </h1>
-
-
-        <div class="page-header-acoes">
-          <div class="atualizado">
-            <span>Atualizado:</span>
-            <b id="ultimaAtualizacao">agora</b>
+    <main class="conteudo">
+      <header class="topo">
+        <div class="topo-esq">
+          <button id="btnMenuMobile" type="button" class="btn-menu" aria-label="Abrir menu">☰</button>
+          <div>
+            <h1 class="titulo">Raio-X de Conectividade</h1>
+            <p class="subtitulo">
+              Servidor: <strong id="nomeServidor">-</strong> ·
+              Tipo: <span id="tipoServidor">-</span> ·
+              IP Origem: <span id="ipServidor" class="mono">-</span> ·
+              Destino: <span id="ipDestino" class="mono">-</span>
+            </p>
           </div>
-          <button id="btnExportarCsv" class="btn-novo" type="button">
-            Exportar Dados (.csv)
-          </button>
+        </div>
+
+        <div class="topo-dir">
+          <span class="atualizacao">Atualizado: <strong id="ultimaAtualizacao">Carregando...</strong></span>
+          <button id="btnRecarregar" type="button" class="btn">Atualizar</button>
+          <button id="btnExportarCsv" type="button" class="btn btn-secundario">Exportar CSV</button>
         </div>
       </header>
 
-      <section class="conteudo">
-      
-
-        <section class="kpis">
-          <article class="kpi kpi-total">
-            <div class="kpi-topo">
-              <div class="kpi-titulo">Conectividade</div>
-              <div class="kpi-icone">NET</div>
-            </div>
-            <div class="kpi-numero">
-              <strong id="kpiConectividade">100%</strong>
-              <span id="kpiEstadoRede">ONLINE</span>
-            </div>
-            <div class="kpi-desc">
-              <span class="ponto"></span>
-              <span>Servidor <b id="kpiDescServidor" class="mono">transito</b> em verificação</span>
-            </div>
-            <div class="kpi-barra"><i id="barraConectividade" style="width: 100%"></i></div>
-          </article>
-
-          <article class="kpi kpi-ok">
-            <div class="kpi-topo">
-              <div class="kpi-titulo">Latência Média</div>
-              <div class="kpi-icone">MS</div>
-            </div>
-            <div class="kpi-numero">
-              <strong id="kpiLatencia">0.0</strong>
-              <span>ms</span>
-            </div>
-            <div class="kpi-desc">
-              <span class="ponto"></span>
-              <span id="descLatencia">Limite crítico acima de 20 ms</span>
-            </div>
-            <div class="kpi-barra"><i id="barraLatencia" style="width: 0%"></i></div>
-          </article>
-
-          <article class="kpi kpi-alerta">
-            <div class="kpi-topo">
-              <div class="kpi-titulo">Perda de Pacotes</div>
-              <div class="kpi-icone">LOSS</div>
-            </div>
-            <div class="kpi-numero">
-              <strong id="kpiPerda">0.0</strong>
-              <span>%</span>
-            </div>
-            <div class="kpi-desc">
-              <span class="ponto"></span>
-              <span id="descPerda">Limite crítico a partir de 50%</span>
-            </div>
-            <div class="kpi-barra"><i id="barraPerda" style="width: 0%"></i></div>
-          </article>
-
-          <article class="kpi kpi-critico">
-            <div class="kpi-topo">
-              <div class="kpi-titulo">Ciclo de Alerta</div>
-              <div class="kpi-icone">3x</div>
-            </div>
-            <div class="kpi-numero">
-              <strong id="kpiCiclo">0/3</strong>
-              <span>críticas</span>
-            </div>
-            <div class="kpi-desc">
-              <span class="ponto"></span>
-          
-            </div>
-            <div class="kpi-barra"><i id="barraCiclo" style="width: 0%"></i></div>
-          </article>
-        </section>
-
-        <section class="grade-graficos">
-          <div class="card grafico-bloco">
-            <div class="grafico-topo">
-              <div>
-                <h2>Latência de Rede (ms)</h2>
-                <p>Linha tracejada indica limite crítico (20 ms)</p>
-              </div>
-              <span id="badgeMediaLatencia" class="contador">Média: 0.0 ms</span>
-            </div>
-            <div class="grafico-canvas">
-              <canvas id="graficoLatencia"></canvas>
-            </div>
+      <!-- 3 KPIs principais -->
+      <section class="kpis">
+        <article class="kpi-card">
+          <div class="kpi-topo">
+            <span>Conectividade</span>
+            <span id="kpiEstadoRede" class="badge">-</span>
           </div>
+          <div id="kpiConectividade" class="kpi-valor mono">0%</div>
+          <div class="barra"><div id="barraConectividade" class="barra-preenchimento"></div></div>
+          <small>Servidor: <span id="kpiDescServidor">-</span></small>
+        </article>
 
-          <div class="card grafico-bloco">
-            <div class="grafico-topo">
-              <div>
-                <h2>Perda de Pacotes (%)</h2>
-                <p>Limite crítico a partir de 50% de pacotes perdidos</p>
-              </div>
-              <span id="badgePerdaMax" class="contador amarelo">Máx: 0.0%</span>
-            </div>
-            <div class="grafico-canvas">
-              <canvas id="graficoPerda"></canvas>
-            </div>
+        <article class="kpi-card">
+          <div class="kpi-topo">
+            <span>Latência (ms)</span>
+            <span id="badgeMediaLatencia" class="badge">Média: 0.0 ms</span>
           </div>
-        </section>
+          <div id="kpiLatencia" class="kpi-valor mono">0.0</div>
+          <div class="barra"><div id="barraLatencia" class="barra-preenchimento"></div></div>
+          <small>Limite crítico: &gt; 20 ms</small>
+        </article>
 
-        <section class="card">
-          <div class="tabela-topo">
-            <div class="tabela-titulo">
-              <h2>Registros de Monitoramento <span id="qtdRegistros" class="contador">0</span></h2>
-              <p>Histórico de <span class="mono">Monitoramento
-                
-            </div>
+        <article class="kpi-card">
+          <div class="kpi-topo">
+            <span>Status da Rede</span>
+            <span class="badge">Métrica 8</span>
+          </div>
+          <div id="kpiStatusRede" class="kpi-valor mono">-</div>
+          <small>Valor mais recente registrado</small>
+        </article>
+      </section>
 
+      <!-- Gráficos -->
+      <section class="graficos">
+        <article class="card">
+          <div class="card-cabecalho">
+            <h2>Latência ao longo do tempo</h2>
+            <span class="legenda-limite">--- Limite 20 ms</span>
+          </div>
+          <div class="grafico-box">
+            <canvas id="graficoLatencia"></canvas>
+          </div>
+        </article>
+
+        <article class="card">
+          <div class="card-cabecalho">
+            <h2>Status da rede ao longo do tempo</h2>
+          </div>
+          <div class="grafico-box">
+            <canvas id="graficoRede"></canvas>
+          </div>
+        </article>
+      </section>
+
+      <!-- Tabela + Alertas -->
+      <section class="grade-inferior">
+        <article class="card">
+          <div class="card-cabecalho">
+            <h2>Registros de Monitoramento (<span id="qtdRegistros">0</span>)</h2>
             <div class="filtros">
-              <div class="busca">
-                <input id="campoBusca" type="text" placeholder="Pesquisar por ID, valor ou data..." />
-              </div>
+              <input id="campoBusca" type="search" placeholder="Buscar por ID, valor ou data..." />
               <select id="filtroStatus">
-                <option value="todos">Todos os estados</option>
+                <option value="todos">Todos</option>
                 <option value="ok">Normal</option>
                 <option value="critico">Crítico</option>
               </select>
-              <button id="btnRecarregar" class="btn-reload" type="button" title="Atualizar">↻</button>
             </div>
           </div>
 
-          <div class="tabela-scroll">
+          <div class="tabela-wrapper">
             <table>
               <thead>
                 <tr>
-                  <th>ID Registro</th>
-                  <th>fk_config</th>
+                  <th>ID</th>
+                  <th>Config</th>
                   <th>Valor</th>
                   <th>Estado</th>
                   <th>Data / Hora</th>
                 </tr>
               </thead>
               <tbody id="corpoTabelaRegistros">
-                <tr>
-                  <td colspan="5" class="vazio">Sem registos carregados ainda.</td>
-                </tr>
+                <tr><td colspan="5" class="vazio">Carregando registros...</td></tr>
               </tbody>
             </table>
           </div>
-        </section>
+        </article>
 
-        <section class="card">
-          <div class="alertas-topo">
-            <div>
-              <h2>Alertas Críticos <span id="qtdAlertas" class="contador amarelo">0</span></h2>
-              <p>Registos na tabela <span class="mono">alerta</span>
-            </div>
+        <article class="card">
+          <div class="card-cabecalho">
+            <h2>Alertas (<span id="qtdAlertas">0</span>)</h2>
           </div>
-
-          <div id="listaAlertas">
-            <div class="alerta-item">
-              <div class="alerta-icone">ALT</div>
-              <div class="alerta-corpo">
-                <div class="alerta-linha">
-                  <strong>Sem alertas recentes</strong>
-                  <span class="selo">A aguardar</span>
-                </div>
-                <p>Nenhum evento crítico registado neste ciclo.</p>
-                
-              </div>
-            </div>
+          <div id="listaAlertas" class="lista-alertas">
+            <p class="vazio">Carregando alertas...</p>
           </div>
-        </section>
+        </article>
       </section>
     </main>
   </div>
-
-  <script>
-  const FK_CONFIG_PADRAO = 4;
+<script src="../js/aly.js"></script>
+<script>
+  const fkConfigUrl = Number(new URLSearchParams(window.location.search).get("fkConfig"));
+  const FK_CONFIG_PADRAO =
+    Number.isSafeInteger(fkConfigUrl) && fkConfigUrl > 0 ? fkConfigUrl : 4;
   const ENDPOINT_DASHBOARD = `/api/rede/dashboard?fkConfig=${FK_CONFIG_PADRAO}`;
   const INTERVALO_MS = 5000;
 
-  const DADOS_MOCK = {
-    config: {
-      fkConfig: 4,
-      servidor: "transito",
-      tipoServidor: "transito",
-      ipServidor: "10.0.1.14",
-      ipDestino: "1.1.1.1:80"
-    },
-    kpis: {
-      conectividadePct: 100,
-      estadoRede: "ONLINE",
-      latenciaAtual: 13.4,
-      mediaLatencia: 14.1,
-      perdaAtual: 0.0,
-      perdaMax: 25.0
-    },
-    graficos: {
-      latencia: [
-        { hora: "14:10:00", valor: 12.1 },
-        { hora: "14:10:05", valor: 14.8 },
-        { hora: "14:10:10", valor: 23.5 },
-        { hora: "14:10:15", valor: 13.9 },
-        { hora: "14:10:20", valor: 13.4 }
-      ],
-      perda: [
-        { hora: "14:10:00", valor: 0.0 },
-        { hora: "14:10:05", valor: 0.0 },
-        { hora: "14:10:10", valor: 25.0 },
-        { hora: "14:10:15", valor: 0.0 },
-        { hora: "14:10:20", valor: 0.0 }
-      ]
-    },
-    registros: [
-      { id: 1044, fk_config: 4, fk_metrica: 6, metrica: "Latência", valor: 13.4, critico: false, dt_hora: "2026-11-27 14:10:20" },
-      { id: 1043, fk_config: 4, fk_metrica: 9, metrica: "Perda de Pacotes", valor: 0.0, critico: false, dt_hora: "2026-11-27 14:10:20" },
-      { id: 1042, fk_config: 4, fk_metrica: 6, metrica: "Latência", valor: 23.5, critico: true, dt_hora: "2026-11-27 14:10:10" },
-      { id: 1041, fk_config: 4, fk_metrica: 9, metrica: "Perda de Pacotes", valor: 25.0, critico: false, dt_hora: "2026-11-27 14:10:10" }
-    ],
-    alertas: [
-      {
-        id: 12,
-        servidor: "transito",
-        categoria: "Critico",
-        fk_registro: 1042,
-        descricao: "Latência crítica em 1.1.1.1:80: 23.50 ms (3 leituras consecutivas > 20 ms)",
-        dt_hora: "2026-11-27 14:10:10"
-      }
-    ],
-    atualizadoEm: "agora"
-  };
+  preencherDadosOperador();
 
   let todosRegistros = [];
   let chartLatencia = null;
-  let chartPerda = null;
+  let chartRede = null;
 
-  // --- Menu mobile ---
-  const btnMenuMobile = document.getElementById("btnMenuMobile");
-  const sidebar = document.getElementById("sidebar");
-  const menuFundo = document.getElementById("menuFundo");
+
 
   function fecharMenu() {
     sidebar?.classList.remove("menu-aberta");
@@ -315,6 +187,7 @@
   btnMenuMobile?.addEventListener("click", alternarMenu);
   menuFundo?.addEventListener("click", fecharMenu);
 
+  
   // --- Linha tracejada de limite nos gráficos ---
   const pluginLinhaLimite = {
     id: "linhaLimiteCritico",
@@ -340,7 +213,7 @@
 
   function inicializarGraficos() {
     const ctxLat = document.getElementById("graficoLatencia")?.getContext("2d");
-    const ctxPerda = document.getElementById("graficoPerda")?.getContext("2d");
+    const ctxRede = document.getElementById("graficoRede")?.getContext("2d");
 
     if (ctxLat && !chartLatencia) {
       chartLatencia = new Chart(ctxLat, {
@@ -371,13 +244,13 @@
       });
     }
 
-    if (ctxPerda && !chartPerda) {
-      chartPerda = new Chart(ctxPerda, {
+    if (ctxRede && !chartRede) {
+      chartRede = new Chart(ctxRede, {
         type: "line",
         data: {
           labels: [],
           datasets: [{
-            label: "Perda de Pacotes (%)",
+            label: "Status da Rede",
             data: [],
             borderColor: "#d97706",
             backgroundColor: "rgba(217, 119, 6, 0.12)",
@@ -390,14 +263,24 @@
         options: {
           responsive: true,
           maintainAspectRatio: false,
-          plugins: {
-            legend: { display: false },
-            linhaLimiteCritico: { valor: 50, cor: "#dc2626" }
-          },
-          scales: { y: { beginAtZero: true, max: 100 } }
+          plugins: { legend: { display: false } },
+          scales: { y: { beginAtZero: true } }
         },
         plugins: [pluginLinhaLimite]
       });
+    }
+  }
+
+  function mostrarErroAPI(mensagem) {
+    console.error("[Dashboard Rede]", mensagem);
+    const elAtualizacao = document.getElementById("ultimaAtualizacao");
+    if (elAtualizacao) {
+      elAtualizacao.textContent = `Erro: ${mensagem}`;
+    }
+
+    const tbody = document.getElementById("corpoTabelaRegistros");
+    if (tbody && !todosRegistros.length) {
+      tbody.innerHTML = `<tr><td colspan="5" class="vazio">Erro ao buscar dados do banco (${mensagem}).</td></tr>`;
     }
   }
 
@@ -407,33 +290,43 @@
     const graficos = dados.graficos || {};
 
     // Cabeçalho
-    const nomeSrv = cfg.servidor || "transito";
-    document.getElementById("nomeServidor").textContent = nomeSrv;
-    document.getElementById("tipoServidor").textContent = cfg.tipoServidor || nomeSrv;
-    document.getElementById("idConfig").textContent = cfg.fkConfig ?? FK_CONFIG_PADRAO;
-    document.getElementById("ipServidor").textContent = cfg.ipServidor || "-";
-    document.getElementById("ipDestino").textContent = cfg.ipDestino || "-";
-    document.getElementById("kpiDescServidor").textContent = nomeSrv;
-    document.getElementById("ultimaAtualizacao").textContent = dados.atualizadoEm || "agora";
+    const nomeSrv = cfg.servidor || "-";
+    const elNomeSrv = document.getElementById("nomeServidor");
+    const elTipoSrv = document.getElementById("tipoServidor");
+    const elIdCfg = document.getElementById("idConfig");
+    const elIpSrv = document.getElementById("ipServidor");
+    const elIpDest = document.getElementById("ipDestino");
+    const elKpiSrv = document.getElementById("kpiDescServidor");
+    const elAtualizacao = document.getElementById("ultimaAtualizacao");
 
-    // KPIs (3 cards: Conectividade, Latência Média, Perda de Pacotes)
-    const conect = Number(kpis.conectividadePct ?? 100);
-    const lat = Number(kpis.latenciaAtual ?? 0);
-    const medLat = Number(kpis.mediaLatencia ?? 0);
-    const perda = Number(kpis.perdaAtual ?? 0);
-    const maxPerda = Number(kpis.perdaMax ?? 0);
+    if (elNomeSrv) elNomeSrv.textContent = nomeSrv;
+    if (elTipoSrv) elTipoSrv.textContent = cfg.tipoServidor || "-";
+    if (elIdCfg) elIdCfg.textContent = cfg.fkConfig ?? FK_CONFIG_PADRAO;
+    if (elIpSrv) elIpSrv.textContent = cfg.ipServidor || "-";
+    if (elIpDest) elIpDest.textContent = cfg.ipDestino || "-";
+    if (elKpiSrv) elKpiSrv.textContent = nomeSrv;
+    if (elAtualizacao) elAtualizacao.textContent = dados.atualizadoEm || "agora";
 
-    document.getElementById("kpiConectividade").textContent = `${conect.toFixed(0)}%`;
-    document.getElementById("kpiEstadoRede").textContent = kpis.estadoRede || (conect > 0 ? "ONLINE" : "OFFLINE");
-    document.getElementById("barraConectividade").style.width = `${Math.min(100, Math.max(0, conect))}%`;
+    // KPIs (Conectividade, Latência, Perda de Pacotes)
+    const conect = kpis.conectividadePct == null ? null : Number(kpis.conectividadePct);
+    const lat = kpis.latenciaAtual == null ? null : Number(kpis.latenciaAtual);
+    const medLat = kpis.mediaLatencia == null ? null : Number(kpis.mediaLatencia);
+    const statusRede = kpis.statusRedeAtual == null ? null : Number(kpis.statusRedeAtual);
 
-    document.getElementById("kpiLatencia").textContent = lat.toFixed(1);
-    document.getElementById("barraLatencia").style.width = `${Math.min(100, Math.max(0, (lat / 40) * 100))}%`;
-    document.getElementById("badgeMediaLatencia").textContent = `Média: ${medLat.toFixed(1)} ms`;
+    document.getElementById("kpiConectividade").textContent = conect === null ? "-" : `${conect.toFixed(0)}%`;
+    document.getElementById("kpiEstadoRede").textContent =
+      kpis.estadoRede || (conect === null ? "SEM DADOS" : conect > 0 ? "ONLINE" : "OFFLINE");
+    document.getElementById("barraConectividade").style.width =
+      `${Math.min(100, Math.max(0, conect || 0))}%`;
 
-    document.getElementById("kpiPerda").textContent = perda.toFixed(1);
-    document.getElementById("barraPerda").style.width = `${Math.min(100, Math.max(0, perda))}%`;
-    document.getElementById("badgePerdaMax").textContent = `Máx: ${maxPerda.toFixed(1)}%`;
+    document.getElementById("kpiLatencia").textContent = lat === null ? "-" : lat.toFixed(1);
+    document.getElementById("barraLatencia").style.width =
+      `${Math.min(100, Math.max(0, ((lat || 0) / 40) * 100))}%`;
+    document.getElementById("badgeMediaLatencia").textContent =
+      `Média: ${medLat === null ? "-" : `${medLat.toFixed(1)} ms`}`;
+
+    document.getElementById("kpiStatusRede").textContent =
+      statusRede === null ? "-" : String(statusRede);
 
     // Gráficos
     inicializarGraficos();
@@ -444,11 +337,11 @@
       chartLatencia.update("none");
     }
 
-    const seriePerda = graficos.perda || [];
-    if (chartPerda) {
-      chartPerda.data.labels = seriePerda.map((p) => p.hora);
-      chartPerda.data.datasets[0].data = seriePerda.map((p) => p.valor);
-      chartPerda.update("none");
+    const serieRede = graficos.rede || [];
+    if (chartRede) {
+      chartRede.data.labels = serieRede.map((p) => p.hora);
+      chartRede.data.datasets[0].data = serieRede.map((p) => p.valor);
+      chartRede.update("none");
     }
 
     // Tabela e Alertas
@@ -459,7 +352,6 @@
 
   function formatarValor(reg) {
     const val = Number(reg.valor ?? 0);
-    if (reg.fk_metrica === 9) return `${val.toFixed(1)} %`;
     if (reg.fk_metrica === 7) return val > 0 ? "1.0 (UP)" : "0.0 (DOWN)";
     if (reg.fk_metrica === 8) return `${val.toFixed(0)}`;
     return `${val.toFixed(2)} ms`;
@@ -525,7 +417,7 @@
         <div class="alerta-icone">ALT</div>
         <div class="alerta-corpo">
           <div class="alerta-linha">
-            <strong>Servidor ${a.servidor || "transito"}</strong>
+            <strong>Servidor ${a.servidor || "-"}</strong>
             <span class="selo">${a.categoria || "Critico"}</span>
             <span class="mono">fk_registro #${a.fk_registro}</span>
           </div>
@@ -561,13 +453,14 @@
   async function carregarDados() {
     try {
       const resp = await fetch(ENDPOINT_DASHBOARD, { cache: "no-store" });
-      if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+      if (!resp.ok) {
+        const corpo = await resp.json().catch(() => ({}));
+        throw new Error(corpo.erro || `HTTP ${resp.status}`);
+      }
       const dados = await resp.json();
       renderizarDashboard(dados);
-    } catch (_erro) {
-      if (!todosRegistros.length) {
-        renderizarDashboard(DADOS_MOCK);
-      }
+    } catch (erro) {
+      mostrarErroAPI(erro.message || "Falha na requisição");
     }
   }
 
@@ -576,9 +469,9 @@
   document.getElementById("btnRecarregar")?.addEventListener("click", carregarDados);
   document.getElementById("btnExportarCsv")?.addEventListener("click", exportarCsv);
 
-  renderizarDashboard(DADOS_MOCK);
   carregarDados();
   setInterval(carregarDados, INTERVALO_MS);
 </script>
+
 </body>
 </html>

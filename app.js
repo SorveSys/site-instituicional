@@ -22,6 +22,7 @@ var usuarioRouter = require("./src/routes/usuarios");
 var empresasRouter = require("./src/routes/empresas");
 var servidoresRouter = require("./src/routes/servidores");
 var termometroRouter = require("./src/routes/termometro");
+var alyRouter = require("./src/routes/alyRoute");
 
 app.use(express.json());
 app.use(express.urlencoded({ extended: false }));
@@ -53,7 +54,8 @@ app.use("/usuarios", usuarioRouter);
 app.use("/empresas", empresasRouter);
 app.use("/servidores", servidoresRouter);
 app.use("/termometro", termometroRouter);
-
+app.use("/api/aly", alyRouter);
+app.use("/api/rede", alyRouter);
 app.listen(PORTA_APP, function () {
     console.log(`
     ##   ##  ######   #####             ####       ##     ######     ##              ##  ##    ####    ######  
