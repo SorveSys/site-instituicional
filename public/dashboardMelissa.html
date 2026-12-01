@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="pt-BR">
 
@@ -44,7 +43,6 @@
             <a href="/overview" class="nav-item">
                 <img src="/assets/icons/overview/ICON-GRID.svg" alt="" class="ico">
                 <span>Overview</span>
-                <em>9</em>
             </a>
 
             <a href="#" class="nav-item">
@@ -57,12 +55,12 @@
                 <span>Monitoramento Danilo</span>
             </a>
 
-            <a href="#" class="nav-item">
+            <a href="/dashboard-executiva" class="nav-item">
                 <img src="/assets/icons/overview/ICON-SERVIDORES.svg" alt="" class="ico">
                 <span>Monitoramento Matheus</span>
             </a>
 
-            <a href="#" class="nav-item ativo">
+            <a href="/dashboardMelissa" class="nav-item ativo">
                 <img src="/assets/icons/overview/ICON-SERVIDORES.svg" alt="" class="ico">
                 <span>Monitoramento Melissa</span>
             </a>
@@ -84,10 +82,10 @@
 
             <div class="operador">
 
-                <div class="operador-avatar">OP</div>
+                <div class="operador-avatar" id="avatar_operador">OP</div>
 
                 <div class="operador-info">
-                    <strong id="nome_operador">Operador NOC #409</strong>
+                    <strong id="nome_operador">Operador NOC</strong>
                     <small>Telemetria Rodoviária</small>
                 </div>
 
@@ -108,8 +106,8 @@
             <h1>Diagnóstico de alertas</h1>
 
             <p class="subtitle">
-                Janela dos últimos 15 min · Leituras a cada 30 s ·
-                Atualizado às <span id="last-update">13:30:33</span>
+                Janela dos últimos 30 min ·
+                Atualizado às <span id="last-update">--:--:--</span>
             </p>
         </header>
 
@@ -117,18 +115,13 @@
         <section class="summary">
 
             <article class="summary-card">
-                <strong>5</strong>
+                <strong id="indicador_total_alertas">--</strong>
                 <span>servidores com alertas</span>
             </article>
 
             <article class="summary-card">
-                <strong>5</strong>
+                <strong id="indicador_criticos">--</strong>
                 <span>com alerta crítico</span>
-            </article>
-
-            <article class="summary-card">
-                <strong>2</strong>
-                <span>sem alertas</span>
             </article>
 
         </section>
@@ -138,159 +131,14 @@
 
             <p class="section-description">
                 Servidores com alertas moderados ou críticos nos últimos
-                15 minutos. Escolha um para ver a correlação e o diagnóstico provável.
+                30 minutos que possuem correlação histórica válida. Escolha um para ver a correlação e o diagnóstico provável.
             </p>
 
-            <div class="incident-list">
-
-                <!-- SERVIDOR 1 -->
-                <article class="incident-card critical">
-
-                    <div class="server-info">
-                        <h2>SRV-TR01</h2>
-                        <p>Captura de Tags</p>
-                        <p>192.168.10.11 · Praça 01 · SP-330</p>
-                    </div>
-
-                    <div class="diagnosis-info">
-                        <span class="hypothesis">Diagnóstico provável</span>
-                        <h3>Sobrecarga de processamento</h3>
-
-                        <div class="tags">
-                            <span class="tag critical-tag">CPU</span>
-                            <span class="tag critical-tag">Latência</span>
-                            <span class="tag neutral-tag">7 alertas</span>
-                        </div>
-                    </div>
-
-                    <button class="diagnosis-button"
-                        data-diagnosis="processing">
-                        Ver diagnóstico ›
-                    </button>
-
-                </article>
-
-                <!-- SERVIDOR 2 -->
-                <article class="incident-card critical">
-
-                    <div class="server-info">
-                        <h2>SRV-TR04</h2>
-                        <p>Captura de Tags</p>
-                        <p>192.168.10.14 · Praça 04 · SP-348</p>
-                    </div>
-
-                    <div class="diagnosis-info">
-                        <span class="hypothesis">Diagnóstico provável</span>
-                        <h3>Instabilidade de comunicação</h3>
-
-                        <div class="tags">
-                            <span class="tag critical-tag">Latência</span>
-                            <span class="tag neutral-tag">6 alertas</span>
-                        </div>
-                    </div>
-
-                    <button class="diagnosis-button"
-                        data-diagnosis="network">
-                        Ver diagnóstico ›
-                    </button>
-
-                </article>
-
-                <!-- SERVIDOR 3 -->
-                <article class="incident-card critical">
-
-                    <div class="server-info">
-                        <h2>SRV-PG02</h2>
-                        <p>Processamento de Pagamentos (TEF)</p>
-                        <p>192.168.10.22 · Praça 02 · SP-348</p>
-                    </div>
-
-                    <div class="diagnosis-info">
-                        <span class="hypothesis">Diagnóstico provável</span>
-                        <h3>Pressão de memória</h3>
-
-                        <div class="tags">
-                            <span class="tag warning-tag">CPU</span>
-                            <span class="tag critical-tag">Memória RAM</span>
-                            <span class="tag neutral-tag">3 alertas</span>
-                        </div>
-                    </div>
-
-                    <button class="diagnosis-button"
-                        data-diagnosis="memory">
-                        Ver diagnóstico ›
-                    </button>
-
-                </article>
-
-                <!-- SERVIDOR 4 -->
-                <article class="incident-card critical">
-
-                    <div class="server-info">
-                        <h2>SRV-AU03</h2>
-                        <p>Auditoria & Logs ANTT</p>
-                        <p>192.168.10.47 · Praça 03 · SP-330</p>
-                    </div>
-
-                    <div class="diagnosis-info">
-                        <span class="hypothesis">Diagnóstico provável</span>
-                        <h3>Risco de esgotamento de armazenamento</h3>
-
-                        <div class="tags">
-                            <span class="tag critical-tag">Disco</span>
-                            <span class="tag neutral-tag">2 alertas</span>
-                        </div>
-                    </div>
-
-                    <button class="diagnosis-button"
-                        data-diagnosis="storage">
-                        Ver diagnóstico ›
-                    </button>
-
-                </article>
-
-            </div>
-        </section>
-
-        <!-- DETALHES DO DIAGNÓSTICO -->
-        <section class="details" id="diagnosis-details" hidden>
-
-            <div class="details-header">
-                <div>
-                    <span class="details-label">ANÁLISE DO INCIDENTE</span>
-                    <h2 id="detail-title">Diagnóstico</h2>
-                    <p id="detail-server"></p>
+            <div class="incident-list" id="lista_incidentes">
+                <div style="padding: 24px; color: var(--secondary); font-size: 15px;">
+                    Carregando servidores com alertas nos últimos 30 minutos...
                 </div>
-
-                <button class="close-button" id="close-details">
-                    Fechar ×
-                </button>
             </div>
-
-            <div class="details-content">
-
-                <article class="detail-item">
-                    <h3>Condição observada</h3>
-                    <p id="detail-condition"></p>
-                </article>
-
-                <article class="detail-item">
-                    <h3>Possível causa</h3>
-                    <p id="detail-cause"></p>
-                </article>
-
-                <article class="detail-item">
-                    <h3>Recomendação ao analista</h3>
-                    <p id="detail-recommendation"></p>
-                </article>
-
-            </div>
-
-            <p class="disclaimer">
-                O diagnóstico representa uma hipótese baseada nos indicadores
-                disponíveis. A causa definitiva deve ser confirmada pela equipe técnica.
-            </p>
-
         </section>
 
         <footer>
@@ -298,9 +146,184 @@
         </footer>
 
     </main>
-    
+</div>
 
+<script>
+    function criarCardIncidente(item) {
+        var artigo = document.createElement("article");
+        var classeSeveridade = item.nivel_severidade === "critical" ? "critical" : "moderate";
+        artigo.className = "incident-card " + classeSeveridade;
 
-    <script src="script.js"></script>
+        var serverInfo = document.createElement("div");
+        serverInfo.className = "server-info";
+
+        var h2 = document.createElement("h2");
+        h2.textContent = item.codigo || ("SRV-" + item.id);
+
+        var pFuncao = document.createElement("p");
+        pFuncao.textContent = item.funcao || item.tipo || "";
+
+        var pMeta = document.createElement("p");
+        var partesMeta = [];
+        if (item.ip) partesMeta.push(item.ip);
+        if (item.localizacao) partesMeta.push(item.localizacao);
+        pMeta.textContent = partesMeta.join(" · ");
+
+        serverInfo.appendChild(h2);
+        serverInfo.appendChild(pFuncao);
+        serverInfo.appendChild(pMeta);
+
+        var diagnosisInfo = document.createElement("div");
+        diagnosisInfo.className = "diagnosis-info";
+
+        var spanHyp = document.createElement("span");
+        spanHyp.className = "hypothesis";
+        spanHyp.textContent = "Diagnóstico provável";
+
+        var h3 = document.createElement("h3");
+        h3.textContent = item.titulo_diagnostico || "Correlação detectada";
+
+        var tagsDiv = document.createElement("div");
+        tagsDiv.className = "tags";
+
+        if (Array.isArray(item.tags)) {
+            item.tags.forEach(function (t) {
+                var spanTag = document.createElement("span");
+                spanTag.className = "tag " + (t.classe || "neutral-tag");
+                spanTag.textContent = t.label || "";
+                tagsDiv.appendChild(spanTag);
+            });
+        }
+
+        diagnosisInfo.appendChild(spanHyp);
+        diagnosisInfo.appendChild(h3);
+        diagnosisInfo.appendChild(tagsDiv);
+
+        var btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "diagnosis-button";
+        btn.textContent = "Ver diagnóstico ›";
+        btn.onclick = function () {
+            var destino = item.url_diagnostico || ("diagnostico.html?servidor=" + encodeURIComponent(item.codigo || item.id));
+            window.location.href = destino;
+        };
+
+        artigo.appendChild(serverInfo);
+        artigo.appendChild(diagnosisInfo);
+        artigo.appendChild(btn);
+
+        return artigo;
+    }
+
+    function criarCardEstado(titulo, mensagem, corBorda) {
+        var artigo = document.createElement("article");
+        artigo.className = "incident-card";
+        artigo.style.borderLeftColor = corBorda || "#64748b";
+        artigo.style.padding = "24px";
+
+        var info = document.createElement("div");
+        info.className = "server-info";
+        info.style.gridColumn = "1 / -1";
+
+        var h2 = document.createElement("h2");
+        h2.textContent = titulo;
+
+        var p = document.createElement("p");
+        p.textContent = mensagem;
+
+        info.appendChild(h2);
+        info.appendChild(p);
+        artigo.appendChild(info);
+
+        return artigo;
+    }
+
+    function carregarServidoresIncidentes() {
+        var container = document.getElementById("lista_incidentes");
+        var elTotal = document.getElementById("indicador_total_alertas");
+        var elCriticos = document.getElementById("indicador_criticos");
+        var elHora = document.getElementById("last-update");
+
+        if (container) {
+            container.innerHTML = '<div style="padding: 24px; color: var(--secondary); font-size: 15px;">Carregando servidores com alertas nos últimos 30 minutos...</div>';
+        }
+
+        fetch("/diagnosticos/incidentes")
+            .then(function (res) {
+                if (!res.ok) {
+                    return res.json().catch(function () { return {}; }).then(function (body) {
+                        throw new Error(body.erro || body.mensagem || ("Erro na requisição (Status " + res.status + ")"));
+                    });
+                }
+                return res.json();
+            })
+            .then(function (resposta) {
+                if (!resposta || !resposta.sucesso) {
+                    throw new Error(resposta && resposta.mensagem ? resposta.mensagem : "Não foi possível carregar os incidentes.");
+                }
+
+                if (elHora && resposta.hora_atualizado) {
+                    elHora.textContent = resposta.hora_atualizado;
+                }
+                if (elTotal) {
+                    elTotal.textContent = (resposta.total_servidores_incidentes != null) ? resposta.total_servidores_incidentes : 0;
+                }
+                if (elCriticos) {
+                    elCriticos.textContent = (resposta.total_criticos != null) ? resposta.total_criticos : 0;
+                }
+
+                if (!container) return;
+                container.innerHTML = "";
+
+                if (!Array.isArray(resposta.incidentes) || resposta.incidentes.length === 0) {
+                    container.appendChild(criarCardEstado(
+                        "Nenhum incidente ativo",
+                        "Nenhum servidor possui alertas moderados ou críticos registrados nos últimos 30 minutos que atendam aos critérios de correlação histórica.",
+                        "#64748b"
+                    ));
+                    return;
+                }
+
+                resposta.incidentes.forEach(function (item) {
+                    container.appendChild(criarCardIncidente(item));
+                });
+            })
+            .catch(function (erro) {
+                console.error("Erro ao carregar incidentes:", erro);
+                if (elTotal) elTotal.textContent = "--";
+                if (elCriticos) elCriticos.textContent = "--";
+                if (container) {
+                    container.innerHTML = "";
+                    container.appendChild(criarCardEstado(
+                        "Erro ao consultar incidentes",
+                        "Não foi possível obter os dados reais do servidor de diagnóstico: " + erro.message,
+                        "#dc2626"
+                    ));
+                }
+            });
+    }
+
+    window.addEventListener("DOMContentLoaded", function () {
+        carregarServidoresIncidentes();
+
+        var nome = sessionStorage.getItem("NOME_USUARIO");
+        var elNome = document.getElementById("nome_operador");
+        if (elNome && nome) {
+            elNome.textContent = nome;
+        }
+
+        var elAvatar = document.getElementById("avatar_operador");
+        if (elAvatar && nome) {
+            var partes = nome.trim().split(/\s+/);
+            var iniciais = partes[0][0] + (partes.length > 1 ? partes[partes.length - 1][0] : "");
+            elAvatar.textContent = iniciais.toUpperCase();
+        }
+    });
+
+    function sair() {
+        sessionStorage.clear();
+        window.location.href = "login.html";
+    }
+</script>
 </body>
 </html>
