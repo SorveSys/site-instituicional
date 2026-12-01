@@ -22,6 +22,7 @@ var concessionariaRouter = require("./src/routes/concessionaria");
 var servidoresRouter = require("./src/routes/servidores");
 var chamadosRouter = require("./src/routes/chamados");
 var monitoramentoRouter = require("./src/routes/monitoramento");
+var preditivaRouter = require("./src/routes/preditiva");
 
 app.use(express.json());
 app.use(express.urlencoded({ extended: false }));
@@ -39,6 +40,8 @@ var paginas = {
     "/cadastro-usuario": "cadastro-usuario.html",
     "/overview": "overview.html",
     "/dashboard": "dashboard.html",
+    "/analise-preditiva": "analise-preditiva.html",
+
 };
 
 Object.keys(paginas).forEach(function (rota) {
@@ -54,6 +57,7 @@ app.use("/concessionarias", concessionariaRouter);
 app.use("/servidores", servidoresRouter);
 app.use("/chamados", chamadosRouter);
 app.use("/monitoramento", monitoramentoRouter);
+app.use("/preditiva", preditivaRouter);
 
 app.listen(PORTA_APP, "0.0.0.0", function () {
     console.log(`
