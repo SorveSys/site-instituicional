@@ -22,6 +22,7 @@ var concessionariaRouter = require("./src/routes/concessionaria");
 var servidoresRouter = require("./src/routes/servidores");
 var chamadosRouter = require("./src/routes/chamados");
 var monitoramentoRouter = require("./src/routes/monitoramento");
+var diagnosticoRouter = require("./src/routes/diagnosticos");
 
 app.use(express.json());
 app.use(express.urlencoded({ extended: false }));
@@ -41,6 +42,8 @@ var paginas = {
     "/overview-gestor": "dashboard-executiva.html",
     "/dashboard-executiva": "dashboard-executiva.html",
     "/dashboard": "dashboard.html",
+    "/dashboardMelissa": "dashboardMelissa.html",
+    "/diagnostico": "diagnostico.html",
 };
 
 Object.keys(paginas).forEach(function (rota) {
@@ -56,6 +59,7 @@ app.use("/concessionarias", concessionariaRouter);
 app.use("/servidores", servidoresRouter);
 app.use("/chamados", chamadosRouter);
 app.use("/monitoramento", monitoramentoRouter);
+app.use("/diagnosticos", diagnosticoRouter);
 
 app.listen(PORTA_APP, "0.0.0.0", function () {
     console.log(`

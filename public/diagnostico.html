@@ -124,7 +124,7 @@
                     </div>
 
                     <p class="diagnostico-subtitulo">
-                        Dados do servidor · última atualização:
+                        Janela dos últimos 30 min · última atualização:
                         <span class="mono" id="srv_hora_atualizado">--</span>
                     </p>
                 </div>
@@ -197,7 +197,7 @@
 
                         <!-- Coluna 1: Evidências -->
                         <div class="coluna-detalhe">
-                            <h3 class="coluna-titulo">Evidências</h3>
+                            <h3 class="coluna-titulo">Evidências (últimos 30 min)</h3>
 
                             <ul class="lista-detalhes" id="lista_evidencias">
                                 <li>Nenhuma evidência disponível no momento.</li>
@@ -281,7 +281,7 @@
                     });
                 } else {
                     var liVazio = document.createElement("li");
-                    liVazio.textContent = "Nenhum alerta recente registrado para este par.";
+                    liVazio.textContent = "Nenhum alerta recente registrado para este par nos últimos 30 minutos.";
                     listaEvidencias.appendChild(liVazio);
                 }
             }
@@ -324,20 +324,20 @@
             var contadorAlertas = document.getElementById("srv_contador_alertas");
 
             // Caso NÃO haja correlação que atenda simultaneamente a ambas as condições:
-            // (Alertas nos últimos 15 min E histórico de correlação calculado com dados suficientes)
+            // (Alertas nos últimos 30 min E histórico de correlação calculado com dados suficientes)
             if (!possuiCorrelacao) {
                 if (seletor) {
                     seletor.style.display = "none";
                     seletor.innerHTML = "";
                 }
                 if (contadorAlertas) {
-                    contadorAlertas.textContent = diag.alertas || "0 alertas na janela";
+                    contadorAlertas.textContent = diag.alertas || "0 alertas na janela de 30 min";
                 }
 
                 atualizarBadgesMetricas([]);
 
-                document.getElementById("diag_titulo").textContent = diag.titulo || "Nenhuma correlação identificada nos últimos 15 minutos";
-                document.getElementById("diag_descricao").textContent = diag.descricao || "Para exibir correlações, as métricas precisam possuir alertas nos últimos 15 minutos e histórico estatístico de correlação validado pelo Python.";
+                document.getElementById("diag_titulo").textContent = diag.titulo || "Nenhuma correlação identificada nos últimos 30 minutos";
+                document.getElementById("diag_descricao").textContent = diag.descricao || "Para exibir correlações, as métricas precisam possuir alertas nos últimos 30 minutos e histórico estatístico de correlação validado pelo Python.";
 
                 var confWrapper = document.getElementById("confianca_wrapper");
                 if (confWrapper) {
@@ -355,7 +355,7 @@
                         });
                     } else {
                         var li = document.createElement("li");
-                        li.textContent = "Nenhum par de métricas atendeu simultaneamente às duas condições exigidas nos últimos 15 minutos.";
+                        li.textContent = "Nenhum par de métricas atendeu simultaneamente às duas condições exigidas nos últimos 30 minutos.";
                         listaEvidencias.appendChild(li);
                     }
                 }

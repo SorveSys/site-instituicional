@@ -1,0 +1,422 @@
+/* ==========================================================================
+   SORVESYS - TELA DE DIAGNÓSTICO DE SERVIDORES
+   Cores e estilos alinhados à tela de Overview (tema claro institucional)
+   ========================================================================== */
+
+/* Layout Principal */
+.diagnostico-main {
+    flex: 1;
+    min-width: 0;
+    background-color: var(--fundo, #f8fafc);
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
+}
+
+/* Breadcrumbs no topo */
+.breadcrumb-container {
+    padding: 16px 32px 0 32px;
+    background-color: #ffffff;
+    border-bottom: 1px solid transparent;
+}
+
+.breadcrumb-nav {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+    color: var(--suave, #64748b);
+    flex-wrap: wrap;
+}
+
+.breadcrumb-link {
+    color: var(--suave, #64748b);
+    text-decoration: none;
+    transition: color 0.15s ease;
+}
+
+.breadcrumb-link:hover {
+    color: var(--texto, #0f172a);
+}
+
+.breadcrumb-sep {
+    color: #cbd5e1;
+    font-size: 12px;
+    user-select: none;
+}
+
+.breadcrumb-atual {
+    color: var(--texto, #0f172a);
+    font-weight: 600;
+}
+
+/* Cabeçalho da Página */
+.diagnostico-header {
+    background-color: #ffffff;
+    border-bottom: 1px solid var(--borda, #e5e9f0);
+    padding: 14px 32px 22px 32px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px;
+    flex-wrap: wrap;
+}
+
+.diagnostico-header-info {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.diagnostico-titulo-linha {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+}
+
+.servidor-nome {
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 26px;
+    font-weight: 700;
+    color: var(--texto, #0f172a);
+    letter-spacing: -0.5px;
+    margin: 0;
+}
+
+.servidor-funcao {
+    font-size: 15px;
+    font-weight: 500;
+    color: var(--suave, #64748b);
+}
+
+.badge-ip {
+    display: inline-flex;
+    align-items: center;
+    background-color: #f1f5f9;
+    color: #334155;
+    border: 1px solid #cbd5e1;
+    border-radius: 6px;
+    padding: 3px 10px;
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.diagnostico-subtitulo {
+    font-size: 13px;
+    color: var(--suave, #64748b);
+    margin: 0;
+}
+
+.diagnostico-header-acoes {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+/* Botão Exportar Relatório */
+.btn-exportar {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    background: linear-gradient(135deg, #ea580c 0%, #f97316 100%);
+    color: #ffffff;
+    border: 1px solid #ea580c;
+    border-radius: 8px;
+    padding: 9px 18px;
+    font-size: 13.5px;
+    font-weight: 600;
+    box-shadow: 0 2px 4px rgba(234, 88, 12, 0.2);
+    transition: all 0.2s ease;
+    cursor: pointer;
+}
+
+.btn-exportar:hover {
+    background: linear-gradient(135deg, #c2410c 0%, #ea580c 100%);
+    box-shadow: 0 4px 8px rgba(234, 88, 12, 0.3);
+    transform: translateY(-1px);
+}
+
+.btn-exportar:active {
+    transform: translateY(0);
+}
+
+.btn-exportar:disabled {
+    background: #94a3b8;
+    border-color: #94a3b8;
+    cursor: not-allowed;
+    opacity: 0.7;
+    transform: none;
+    box-shadow: none;
+}
+
+/* Botão Voltar à Lista */
+.btn-voltar {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    background-color: #ffffff;
+    color: #1e293b;
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    padding: 9px 18px;
+    font-size: 13.5px;
+    font-weight: 600;
+    text-decoration: none;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+    transition: all 0.2s ease;
+    cursor: pointer;
+}
+
+.btn-voltar:hover {
+    background-color: #f8fafc;
+    border-color: #94a3b8;
+    color: #0f172a;
+    transform: translateX(-2px);
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.08);
+}
+
+/* Área de Conteúdo */
+.diagnostico-conteudo {
+    padding: 32px;
+    flex: 1;
+    max-width: 1380px;
+    width: 100%;
+}
+
+/* Card Principal de Diagnóstico */
+.card-diagnostico {
+    background-color: #ffffff;
+    border: 1px solid var(--borda, #e5e9f0);
+    border-left: 5px solid #dc2626; /* Barra lateral vermelha da imagem */
+    border-radius: 12px;
+    box-shadow: 0 4px 16px rgba(15, 23, 42, 0.04), 0 1px 3px rgba(15, 23, 42, 0.02);
+    padding: 32px 36px;
+    display: flex;
+    flex-direction: column;
+}
+
+/* Topo do Card (Metadados e Badges) */
+.card-topo-meta {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    margin-bottom: 16px;
+    flex-wrap: wrap;
+}
+
+.meta-esquerda {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13.5px;
+}
+
+.tag-hipotese {
+    color: #dc2626;
+    font-weight: 600;
+}
+
+.meta-divisor {
+    color: #94a3b8;
+    font-weight: 700;
+}
+
+.meta-localizacao {
+    color: var(--suave, #64748b);
+    font-weight: 500;
+}
+
+.meta-direita {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+}
+
+.badges-componentes {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.badge-alerta-critico {
+    display: inline-flex;
+    align-items: center;
+    background-color: #fef2f2;
+    color: #dc2626;
+    border: 1px solid #fecaca;
+    border-radius: 6px;
+    padding: 3px 10px;
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.contador-alertas {
+    font-size: 13px;
+    color: var(--suave, #64748b);
+    font-weight: 500;
+}
+
+/* Título e Descrição do Diagnóstico */
+.card-diagnostico-titulo {
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 28px;
+    font-weight: 700;
+    color: var(--texto, #0f172a);
+    margin: 0 0 12px 0;
+    line-height: 1.25;
+    letter-spacing: -0.4px;
+}
+
+.card-diagnostico-descricao {
+    font-size: 15px;
+    line-height: 1.65;
+    color: #334155;
+    margin: 0 0 24px 0;
+    max-width: 980px;
+}
+
+/* Barra de Confiança */
+.confianca-wrapper {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    margin-bottom: 30px;
+    flex-wrap: wrap;
+}
+
+.confianca-titulo {
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--suave, #64748b);
+}
+
+.confianca-trilho {
+    width: 260px;
+    height: 10px;
+    background-color: #e2e8f0;
+    border-radius: 99px;
+    overflow: hidden;
+}
+
+.confianca-progresso {
+    height: 100%;
+    background: linear-gradient(90deg, #f97316 0%, #ea580c 100%);
+    border-radius: 99px;
+    transition: width 0.8s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.confianca-porcentagem {
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--texto, #0f172a);
+}
+
+/* Grid de Detalhes: Evidências e Ações Recomendadas */
+.diagnostico-detalhes-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 48px;
+    padding: 26px 0 30px 0;
+    border-top: 1px solid #f1f5f9;
+    border-bottom: 1px solid #f1f5f9;
+    margin-bottom: 26px;
+}
+
+.coluna-detalhe {
+    display: flex;
+    flex-direction: column;
+}
+
+.coluna-titulo {
+    font-size: 13.5px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.6px;
+    color: #475569;
+    margin: 0 0 16px 0;
+}
+
+.lista-detalhes {
+    list-style-type: disc;
+    padding-left: 20px;
+    margin: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.lista-detalhes li {
+    font-size: 14px;
+    line-height: 1.7;
+    color: #1e293b;
+}
+
+.lista-detalhes li strong {
+    color: #0f172a;
+    font-weight: 600;
+}
+
+/* Banner de Impacto */
+
+/* Seletor de Múltiplos Pares Correlacionados */
+.seletor-correlacoes {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 20px;
+    flex-wrap: wrap;
+}
+
+.btn-tab-correlacao {
+    background: #f1f5f9;
+    border: 1px solid #cbd5e1;
+    color: #334155;
+    padding: 6px 14px;
+    border-radius: 6px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.15s ease;
+}
+
+.btn-tab-correlacao:hover {
+    background: #e2e8f0;
+    color: #0f172a;
+}
+
+.btn-tab-correlacao.ativo {
+    background: #dc2626;
+    border-color: #dc2626;
+    color: #ffffff;
+}
+
+/* Responsividade */
+@media (max-width: 992px) {
+    .diagnostico-detalhes-grid {
+        grid-template-columns: 1fr;
+        gap: 28px;
+    }
+    
+    .diagnostico-header {
+        padding: 14px 20px 20px 20px;
+    }
+
+    .breadcrumb-container {
+        padding: 16px 20px 0 20px;
+    }
+
+    .diagnostico-conteudo {
+        padding: 20px;
+    }
+
+    .card-diagnostico {
+        padding: 24px 20px;
+    }
+
+    .card-diagnostico-titulo {
+        font-size: 23px;
+    }
+}
