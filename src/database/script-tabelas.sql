@@ -5,7 +5,6 @@ USE sorvesys_db;
 
 CREATE USER IF NOT EXISTS 'agente_pedagio'@'%' IDENTIFIED BY 'SenhaCaptura123!';
 GRANT SELECT, INSERT ON sorvesys_db.* TO 'agente_pedagio'@'%';
-GRANT UPDATE ON sorvesys_db.alerta TO 'agente_pedagio'@'%';
 FLUSH PRIVILEGES;
 
 CREATE TABLE empresa (
@@ -108,6 +107,8 @@ CREATE TABLE alerta (
         CHECK (status IN ('Ativo', 'Resolvido'))
 );
 
+GRANT UPDATE ON sorvesys_db.alerta TO 'agente_pedagio'@'%';
+
 CREATE TABLE chamado (
     id INT PRIMARY KEY AUTO_INCREMENT,
     chave_jira VARCHAR(20) NOT NULL UNIQUE,
@@ -181,7 +182,8 @@ INSERT INTO metrica (tipo, fk_componente)
 VALUES
     ('Latencia (ms)', 4),
     ('Status Conectividade', 4),
-    ('Status Rede', 4);
+    ('Status Rede', 4),
+    ('Perda de Pacote (%)', 4);
 
 INSERT INTO config (fk_componente, fk_servidor)
 VALUES
@@ -208,7 +210,12 @@ VALUES
     (9, 2, 78.00, '2026-10-23 10:02:00'),
     (10, 3, 82.00, '2026-10-23 10:02:00'),
     (11, 4, 80.00, '2026-10-23 10:02:00'),
-    (11, 5, 20.00, '2026-10-23 10:02:00');
+    (11, 5, 20.00, '2026-10-23 10:02:00'),
+
+    (4, 6, 12.50, '2026-10-23 10:03:00'),
+    (4, 7, 1.00, '2026-10-23 10:03:00'),
+    (4, 8, 1.00, '2026-10-23 10:03:00'),
+    (4, 9, 0.00, '2026-10-23 10:03:00');
 
 INSERT INTO alerta (categoria, descricao, fk_registro)
 VALUES
