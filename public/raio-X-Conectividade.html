@@ -46,73 +46,53 @@
           <span class="item-badge" id="badgeOverview">1</span>
         </a>
 
-        <a href="../dashboard.html" class="item-menu ativo">
+        <a href="raio-X-Conectividade.html" class="item-menu ativo">
           <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
             <rect x="3" y="4" width="18" height="6" rx="2"></rect>
             <rect x="3" y="14" width="18" height="6" rx="2"></rect>
             <circle cx="7" cy="7" r="1"></circle>
             <circle cx="7" cy="17" r="1"></circle>
           </svg>
-          <span class="item-texto">Dashboard Principal</span>
+          <span class="item-texto">Raio-X-Conectividade</span>
         </a>
 
-        <a href="../dashboard-termometro.html" class="item-menu">
+        <a href="dashboard-termometro.html" class="item-menu">
           <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
             <rect x="3" y="4" width="18" height="6" rx="2"></rect>
             <rect x="3" y="14" width="18" height="6" rx="2"></rect>
             <circle cx="7" cy="7" r="1"></circle>
             <circle cx="7" cy="17" r="1"></circle>
           </svg>
-          <span class="item-texto">Monitoramento Danilo</span>
+          <span class="item-texto">Termômetro de Estresse</span>
         </a>
 
-        <a href="/monitoramento-matheus" class="item-menu">
+        <a href="dashboardMelissa.html" class="item-menu">
           <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
             <rect x="3" y="4" width="18" height="6" rx="2"></rect>
             <rect x="3" y="14" width="18" height="6" rx="2"></rect>
             <circle cx="7" cy="7" r="1"></circle>
             <circle cx="7" cy="17" r="1"></circle>
           </svg>
-          <span class="item-texto">Monitoramento Matheus</span>
+          <span class="item-texto">Diagnóstico de Servidores</span>
         </a>
 
-        <a href="../dashboardMelissa.html" class="item-menu">
+        <a href="analise-preditiva.html" class="item-menu">
           <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
             <rect x="3" y="4" width="18" height="6" rx="2"></rect>
             <rect x="3" y="14" width="18" height="6" rx="2"></rect>
             <circle cx="7" cy="7" r="1"></circle>
             <circle cx="7" cy="17" r="1"></circle>
           </svg>
-          <span class="item-texto">Monitoramento Melissa</span>
-        </a>
-
-        <a href="/monitoramento-nicolas" class="item-menu">
-          <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <rect x="3" y="4" width="18" height="6" rx="2"></rect>
-            <rect x="3" y="14" width="18" height="6" rx="2"></rect>
-            <circle cx="7" cy="7" r="1"></circle>
-            <circle cx="7" cy="17" r="1"></circle>
-          </svg>
-          <span class="item-texto">Monitoramento Nicolas</span>
-        </a>
-
-        <a href="/monitoramento-rodrigo" class="item-menu">
-          <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <rect x="3" y="4" width="18" height="6" rx="2"></rect>
-            <rect x="3" y="14" width="18" height="6" rx="2"></rect>
-            <circle cx="7" cy="7" r="1"></circle>
-            <circle cx="7" cy="17" r="1"></circle>
-          </svg>
-          <span class="item-texto">Monitoramento Rodrigo</span>
+          <span class="item-texto">Analise Preditiva</span>
         </a>
       </nav>
 
       <div class="sidebar-rodape">
         <div class="usuario-card">
-          <div class="usuario-avatar" id="avatarUsuario">AL</div>
+          <div class="usuario-avatar" id="avatarUsuario">--</div>
           <div class="usuario-info">
-            <strong id="nomeUsuarioOperador">Alicia Novais</strong>
-            <small id="subtituloUsuarioOperador">Operador NOC · SorveSys</small>
+            <strong id="nomeUsuarioOperador">Carregando usuário...</strong>
+            <small id="subtituloUsuarioOperador">Carregando empresa...</small>
           </div>
         </div>
       </div>
@@ -136,7 +116,7 @@
         <div class="topo-dir">
           <span class="atualizacao">Atualizado: <strong id="ultimaAtualizacao">Carregando...</strong></span>
           <button id="btnRecarregar" type="button" class="btn">Atualizar</button>
-          <button id="btnExportarCsv" type="button" class="btn btn-secundario">Exportar CSV</button>
+          <button id="btnGerarPdf" type="button" class="btn btn-primario">Gerar Relatório PDF</button>
         </div>
       </header>
 
@@ -253,8 +233,8 @@
     const paramsUrl = new URLSearchParams(window.location.search);
     const fkConfigQuery = paramsUrl.get("fkConfig");
     const ENDPOINT_DASHBOARD = fkConfigQuery
-      ? `/api/rede/dashboard?fkConfig=${Number(fkConfigQuery)}`
-      : `/api/rede/dashboard`;
+      ? `/api/aly/dashboard?fkConfig=${Number(fkConfigQuery)}`
+      : `/api/aly/dashboard`;
     const INTERVALO_MS = 5000;
 
     let fkConfigAtual = Number(fkConfigQuery) || 4;
@@ -281,42 +261,6 @@
 
     btnMenuMobile?.addEventListener("click", alternarMenu);
     menuFundo?.addEventListener("click", fecharMenu);
-
-    // --- Operador NOC (avatar + nome sem # + Razão Social) ---
-    function obterIniciais(nome) {
-      const partes = String(nome || "")
-        .replace(/#/g, "")
-        .trim()
-        .split(/\s+/)
-        .filter(Boolean);
-
-      if (!partes.length) return "US";
-      if (partes.length === 1) return partes[0].slice(0, 2).toUpperCase();
-      return `${partes[0][0]}${partes[partes.length - 1][0]}`.toUpperCase();
-    }
-
-    function renderizarOperador(dados) {
-      const op = dados?.operador || {};
-      const nomeBruto =
-        sessionStorage.getItem("NOME_USUARIO") ||
-        op.nomeUsuario ||
-        "-";
-
-      const nomeLimpo = String(nomeBruto).replace(/#/g, "").trim() || "-";
-      const razaoSocial =
-        sessionStorage.getItem("RAZAO_SOCIAL") ||
-        sessionStorage.getItem("EMPRESA_USUARIO") ||
-        op.razaoSocial ||
-        "-";
-
-      const elAvatar = document.getElementById("avatarUsuario") || document.getElementById("avatar_operador");
-      const elNome = document.getElementById("nomeUsuarioOperador") || document.getElementById("nome_operador");
-      const elSub = document.getElementById("subtituloUsuarioOperador") || document.getElementById("perfil_operador");
-
-      if (elAvatar) elAvatar.textContent = obterIniciais(nomeLimpo);
-      if (elNome) elNome.textContent = nomeLimpo;
-      if (elSub) elSub.textContent = `Operador NOC · ${razaoSocial}`;
-    }
 
     // --- Linha tracejada de limite nos gráficos ---
     const pluginLinhaLimite = {
@@ -426,7 +370,7 @@
         fkConfigAtual = Number(cfg.fkConfig);
       }
 
-      renderizarOperador(dados);
+      preencherDadosOperador(dados);
 
       const nomeSrv = cfg.servidor || "-";
       const setText = (id, val) => {
@@ -573,31 +517,13 @@
   `).join("");
     }
 
-    function exportarCsv() {
-      if (!todosRegistros.length) return;
-      const linhas = [
-        ["id_registro", "fk_config", "valor", "estado", "data_hora"].join(";"),
-        ...todosRegistros.map((r) => [
-          r.id,
-          r.fk_config,
-          r.valor ?? "",
-          Number(r.critico) ? "Critico" : "Normal",
-          r.dt_hora
-        ].join(";"))
-      ];
-
-      const blob = new Blob([linhas.join("\n")], { type: "text/csv;charset=utf-8;" });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = `sorvesys-rede-config-${fkConfigAtual}.csv`;
-      a.click();
-      URL.revokeObjectURL(url);
-    }
-
     async function carregarDados() {
       try {
-        const resp = await fetch(ENDPOINT_DASHBOARD, { cache: "no-store" });
+        const headers = {};
+        const idUsuario = sessionStorage.getItem("ID_USUARIO");
+        if (idUsuario) headers["x-usuario-id"] = idUsuario;
+
+        const resp = await fetch(ENDPOINT_DASHBOARD, { cache: "no-store", headers });
         if (!resp.ok) {
           const corpo = await resp.json().catch(() => ({}));
           throw new Error(corpo.erro || `HTTP ${resp.status}`);
@@ -612,12 +538,136 @@
     document.getElementById("campoBusca")?.addEventListener("input", renderizarTabela);
     document.getElementById("filtroStatus")?.addEventListener("change", renderizarTabela);
     document.getElementById("btnRecarregar")?.addEventListener("click", carregarDados);
-    document.getElementById("btnExportarCsv")?.addEventListener("click", exportarCsv);
+    document.getElementById("btnGerarPdf")?.addEventListener("click", abrirModalRelatorio);
 
-    renderizarOperador();
+    function abrirModalRelatorio() {
+      const statusEl = document.getElementById("statusRelatorio");
+      if (statusEl) {
+        statusEl.style.display = "none";
+        statusEl.textContent = "";
+      }
+      document.getElementById("modalRelatorio")?.classList.add("aberto");
+    }
+
+    function fecharModalRelatorio() {
+      document.getElementById("modalRelatorio")?.classList.remove("aberto");
+    }
+
+    function fecharModalSeFundo(event) {
+      if (event.target && event.target.id === "modalRelatorio") {
+        fecharModalRelatorio();
+      }
+    }
+
+    function exibirStatusRelatorio(tipo, mensagem) {
+      const el = document.getElementById("statusRelatorio");
+      if (!el) return;
+      el.className = "modal-status " + tipo;
+      el.textContent = mensagem;
+      el.style.display = "block";
+    }
+
+    async function solicitarRelatorioPdf(modo) {
+      const btnLocal = document.getElementById("btnRelatorioLocal");
+      const btnSlack = document.getElementById("btnRelatorioSlack");
+      const horas = Number(document.getElementById("relatorioHoras")?.value) || 24;
+      const idEmpresa = Number(sessionStorage.getItem("ID_EMPRESA")) || null;
+
+      if (btnLocal) btnLocal.disabled = true;
+      if (btnSlack) btnSlack.disabled = true;
+
+      exibirStatusRelatorio(
+        "carregando",
+        modo === "slack"
+          ? "Gerando relatório PDF em Python e enviando para o Slack..."
+          : "Gerando relatório PDF em Python..."
+      );
+
+      try {
+        const resp = await fetch("/api/aly/relatorio", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            modo,
+            horas,
+            fkConfig: fkConfigAtual,
+            idEmpresa
+          })
+        });
+
+        if (!resp.ok) {
+          const err = await resp.json().catch(() => ({}));
+          throw new Error(err.erro || `HTTP ${resp.status}`);
+        }
+
+        if (modo === "local") {
+          const disposition = resp.headers.get("Content-Disposition") || "";
+          const matchNome = /filename="?([^"]+)"?/i.exec(disposition);
+          const nomeArquivo = matchNome ? matchNome[1] : `raiox-conectividade-config-${fkConfigAtual}.pdf`;
+
+          const blob = await resp.blob();
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement("a");
+          a.href = url;
+          a.download = nomeArquivo;
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+          URL.revokeObjectURL(url);
+
+          exibirStatusRelatorio("sucesso", "PDF gerado e baixado localmente: " + nomeArquivo);
+        } else {
+          const json = await resp.json();
+          exibirStatusRelatorio("sucesso", json.mensagem || "Relatório enviado para o Slack com sucesso!");
+        }
+      } catch (erro) {
+        exibirStatusRelatorio("erro", erro.message || "Falha ao gerar o relatório PDF.");
+      } finally {
+        if (btnLocal) btnLocal.disabled = false;
+        if (btnSlack) btnSlack.disabled = false;
+      }
+    }
+
+    preencherDadosOperador();
     carregarDados();
     setInterval(carregarDados, INTERVALO_MS);
   </script>
+
+  <!-- Modal exclusivo do Raio-X de Conectividade: escolher entre baixar localmente ou enviar via Slack -->
+  <div id="modalRelatorio" class="modal-overlay" onclick="fecharModalSeFundo(event)">
+    <div class="modal-relatorio" role="dialog" aria-modal="true" aria-labelledby="modalRelatorioTitulo">
+      <div class="modal-cabecalho">
+        <div>
+          <h3 id="modalRelatorioTitulo">Gerar Relatório em PDF</h3>
+          <p>Escolha como deseja receber o relatório consolidado do Raio-X de Conectividade:</p>
+        </div>
+        <button type="button" class="modal-fechar" onclick="fecharModalRelatorio()" aria-label="Fechar">&times;</button>
+      </div>
+
+      <div class="modal-campo">
+        <label for="relatorioHoras">Período do relatório</label>
+        <select id="relatorioHoras">
+          <option value="24" selected>Últimas 24 horas</option>
+          <option value="12">Últimas 12 horas</option>
+          <option value="168">Últimos 7 dias</option>
+        </select>
+      </div>
+
+      <div class="modal-opcoes">
+        <button type="button" id="btnRelatorioLocal" class="opcao-entrega" onclick="solicitarRelatorioPdf('local')">
+          <strong>Baixar PDF localmente</strong>
+          <span>Gera o PDF em Python e inicia o download direto no seu computador.</span>
+        </button>
+
+        <button type="button" id="btnRelatorioSlack" class="opcao-entrega destaque" onclick="solicitarRelatorioPdf('slack')">
+          <strong>Enviar para o Slack</strong>
+          <span>Gera o PDF em Python e envia automaticamente para o canal do Slack configurado.</span>
+        </button>
+      </div>
+
+      <div id="statusRelatorio" class="modal-status" style="display: none;"></div>
+    </div>
+  </div>
 
 </body>
 

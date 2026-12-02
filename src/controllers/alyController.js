@@ -1,10 +1,18 @@
+var path = require("path");
+var execFile = require("child_process").execFile;
 var alyModel = require("../models/alyModel");
 
 async function buscarDashboard(req, res) {
   var fkConfigParam = req.query.fkConfig ? Number(req.query.fkConfig) : null;
+  var idUsuario = Number(req.headers["x-usuario-id"]);
+  var idUsuarioValido = Number.isSafeInteger(idUsuario) && idUsuario > 0;
 
   try {
-    var infoRows = await alyModel.buscarConfigRedeAtiva(fkConfigParam);
+    var consultas = [
+      alyModel.buscarConfigRedeAtiva(fkConfigParam),
+      idUsuarioValido ? alyModel.buscarOperadorPorId(idUsuario) : Promise.resolve([])
+    ];
+    var [infoRows, operadorRows] = await Promise.all(consultas);
 
     if (!infoRows || infoRows.length === 0) {
       return res.status(404).json({
@@ -51,7 +59,11 @@ async function buscarDashboard(req, res) {
       .replace(/#/g, "")
       .trim() || null;
 
-    var razaoSocial = info.razao_social || info.nome_praca || null;
+    var operador = operadorRows && operadorRows[0] ? operadorRows[0] : {};
+    var nomeOperador = String(operador.nome_usuario || nomeLimpo || "")
+      .replace(/#/g, "")
+      .trim() || null;
+    var razaoSocial = operador.nome_fantasia || operador.razao_social || info.razao_social || info.nome_praca || null;
 
     return res.status(200).json({
       atualizadoEm: new Date().toLocaleTimeString("pt-BR"),
@@ -63,7 +75,8 @@ async function buscarDashboard(req, res) {
         ipDestino: "1.1.1.1:443"
       },
       operador: {
-        nomeUsuario: nomeLimpo,
+        nomeUsuario: nomeOperador,
+        empresa: razaoSocial,
         razaoSocial: razaoSocial
       },
       kpis: {
@@ -89,6 +102,81 @@ async function buscarDashboard(req, res) {
   }
 }
 
+function gerarRelatorio(req, res) {
+  var origem = req.method === "GET" ? req.query : (req.body || {});
+  var modo = String(origem.modo || req.query.modo || "local").toLowerCase();
+
+  if (modo !== "local" && modo !== "slack") {
+    return res.status(400).json({
+      erro: "Modo inválido. Escolha 'local' ou 'slack'."
+    });
+  }
+
+  var fkConfig = Number(origem.fkConfig || req.query.fkConfig);
+  var idEmpresa = Number(origem.idEmpresa || req.query.idEmpresa);
+  var horas = Number(origem.horas || req.query.horas);
+  var horasValidas = Number.isInteger(horas) && horas > 0 ? horas : 24;
+
+  var scriptPath = path.resolve(__dirname, "../../scripts/relatorio_raiox.py");
+  var args = [scriptPath, "--horas", String(horasValidas), "--modo", modo];
+
+  if (Number.isInteger(fkConfig) && fkConfig > 0) {
+    args.push("--fk-config", String(fkConfig));
+  }
+  if (Number.isInteger(idEmpresa) && idEmpresa > 0) {
+    args.push("--empresa-id", String(idEmpresa));
+  }
+
+  var pythonBin = process.env.PYTHON_BIN || "python";
+
+  execFile(pythonBin, args, { timeout: 60000 }, function (erro, stdout, stderr) {
+    if (erro) {
+      var detalheErro = erro.message;
+      try {
+        var errJson = JSON.parse(String(stderr || "").trim());
+        if (errJson && errJson.erro) {
+          detalheErro = errJson.erro;
+        }
+      } catch (e) {
+        if (stderr && String(stderr).trim()) {
+          detalheErro = String(stderr).trim();
+        }
+      }
+
+      console.error("[alyController.gerarRelatorio] Erro:", detalheErro);
+      return res.status(500).json({
+        erro: detalheErro
+      });
+    }
+
+    var resultado = null;
+    try {
+      var linhas = String(stdout || "").trim().split(/\r?\n/);
+      resultado = JSON.parse(linhas[linhas.length - 1]);
+    } catch (e) {
+      return res.status(500).json({
+        erro: "Resposta inválida do script Python de relatório."
+      });
+    }
+
+    if (modo === "local") {
+      return res.download(resultado.arquivo, resultado.nomeArquivo, function (errDownload) {
+        if (errDownload && !res.headersSent) {
+          return res.status(500).json({
+            erro: "PDF gerado, mas falhou ao enviar para download: " + errDownload.message
+          });
+        }
+      });
+    }
+
+    return res.status(200).json({
+      mensagem: resultado.detalhe || "Relatório enviado para o Slack com sucesso!",
+      nomeArquivo: resultado.nomeArquivo
+    });
+  });
+}
+
 module.exports = {
-  buscarDashboard
+  buscarDashboard,
+  gerarRelatorio
 };

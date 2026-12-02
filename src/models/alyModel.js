@@ -57,6 +57,21 @@ function buscarConfigRedeAtiva(fkConfigInformada) {
   return database.executar(sqlMaisRecente);
 }
 
+function buscarOperadorPorId(idUsuario) {
+  var instrucaoSql = `
+        SELECT
+            u.nome AS nome_usuario,
+            e.nome_fantasia,
+            e.razao_social
+        FROM usuario AS u
+        LEFT JOIN concessionaria AS con ON u.fk_concessionaria = con.id
+        LEFT JOIN empresa AS e ON COALESCE(u.fk_empresa, con.fk_empresa) = e.id
+        WHERE u.id = ?
+        LIMIT 1;
+    `;
+  return database.executar(instrucaoSql, [idUsuario]);
+}
+
 function buscarRegistros(fkConfig) {
   var instrucaoSql = `
         SELECT
@@ -120,6 +135,7 @@ function buscarAlertas(fkConfig) {
 
 module.exports = {
   buscarConfigRedeAtiva,
+  buscarOperadorPorId,
   buscarRegistros,
   buscarSerieMetrica,
   buscarAlertas
