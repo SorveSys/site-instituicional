@@ -3,3 +3,11 @@ node_modules
 package-lock.json
 
 .github
+
+# Arquivos temporários de análise preditiva
+resultado-consolidado.json
+resultado-preditiva.json
+relatorio-node.pdf
+teste-relatorio.js
+relatorio-integrado.pdf
+relatorio-integrado-v2.pdf

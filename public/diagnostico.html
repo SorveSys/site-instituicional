@@ -32,7 +32,7 @@
         <aside class="sidebar" id="sidebar">
             <div class="sidebar-topo">
                 <div class="marca-icone">
-                    <img src="./assets/icons/home/LOGO.svg" alt="SorveSys">
+                    <img src="/assets/icons/overview/ICON-ENERGIA.svg" alt="SorveSys">
                 </div>
                 <div class="marca-texto">
                     <div class="marca-nome">
@@ -46,29 +46,28 @@
                 <span class="nav-secao">Principal</span>
 
                 <a href="/overview" class="nav-item">
-                    <img src="./assets/icons/overview/ICON-GRID.svg" class="ico" alt="">
+                    <img src="/assets/icons/overview/ICON-GRID.svg" class="ico" alt="">
                     <span>Overview</span>
-                    <em>9</em>
                 </a>
 
                 <a href="#" class="nav-item">
-                    <img src="./assets/icons/overview/ICON-SERVIDORES.svg" class="ico" alt="">
+                    <img src="/assets/icons/overview/ICON-SERVIDORES.svg" class="ico" alt="">
                     <span>Monitoramento Alicia</span>
                 </a>
 
                 <a href="/dashboard-termometro" class="nav-item">
-                    <img src="./assets/icons/overview/ICON-SERVIDORES.svg" class="ico" alt="">
+                    <img src="/assets/icons/overview/ICON-SERVIDORES.svg" class="ico" alt="">
                     <span>Monitoramento Danilo</span>
                 </a>
 
-                <a href="dashboardMelissa.html" class="nav-item ativo">
-                    <img src="./assets/icons/overview/ICON-SERVIDORES.svg" class="ico" alt="">
+                <a href="/dashboardMelissa" class="nav-item ativo">
+                    <img src="/assets/icons/overview/ICON-SERVIDORES.svg" class="ico" alt="">
                     <span>Diagnóstico de Servidores</span>
                 </a>
 
-                <a href="#" class="nav-item">
-                    <img src="./assets/icons/overview/ICON-SERVIDORES.svg" class="ico" alt="">
-                    <span>Monitoramento Nicolas</span>
+                <a href="/analise-preditiva" class="nav-item">
+                    <img src="/assets/icons/overview/ICON-TRENDING.svg" class="ico" alt="">
+                    <span>Análise Preditiva</span>
                 </a>
             </nav>
 
@@ -92,9 +91,9 @@
             <!-- NAVEGAÇÃO BREADCRUMB -->
             <div class="breadcrumb-container">
                 <nav class="breadcrumb-nav" aria-label="Navegação estrutural">
-                    <a href="dashboardMelissa.html" class="breadcrumb-link">Diagnóstico de Servidores</a>
+                    <a href="/dashboardMelissa" class="breadcrumb-link">Diagnóstico de Servidores</a>
                     <span class="breadcrumb-sep">/</span>
-                    <a href="dashboardMelissa.html" class="breadcrumb-link">Servidores com alertas</a>
+                    <a href="/dashboardMelissa" class="breadcrumb-link">Servidores com alertas</a>
                     <span class="breadcrumb-sep">/</span>
                     <span class="breadcrumb-atual mono" id="crumb_servidor">
                         Servidor não informado
@@ -120,7 +119,7 @@
                 </div>
 
                 <div class="diagnostico-header-acoes">
-                    <button type="button" class="btn-exportar" id="btn_exportar_relatorio" onclick="exportarRelatorioPDF()">
+                    <button type="button" class="btn-exportar" id="btn_exportar_relatorio" onclick="exportarRelatorioPDF()" disabled>
                         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
                             stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
                             <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
@@ -130,7 +129,7 @@
                         <span>Exportar relatório</span>
                     </button>
 
-                    <a href="dashboardMelissa.html" class="btn-voltar">
+                    <a href="/dashboardMelissa" class="btn-voltar">
                         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
                             stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
                             <polyline points="15 18 9 12 15 6"></polyline>
@@ -142,7 +141,7 @@
 
             <!-- CONTEÚDO DO DIAGNÓSTICO -->
             <section class="diagnostico-conteudo">
-                <article class="card-diagnostico">
+                <article class="card-diagnostico card-neutro" id="card_diagnostico">
 
                     <!-- Linha superior de metadados e tags -->
                     <div class="card-topo-meta">
@@ -312,10 +311,14 @@
 
             var seletor = document.getElementById("seletor_correlacoes");
             var contadorAlertas = document.getElementById("srv_contador_alertas");
+            var cardDiag = document.getElementById("card_diagnostico");
 
             // Caso NÃO haja correlação que atenda simultaneamente a ambas as condições:
             // (Alertas nos últimos 30 min E histórico de correlação calculado com dados suficientes)
             if (!possuiCorrelacao) {
+                if (cardDiag) {
+                    cardDiag.classList.add("card-neutro");
+                }
                 if (seletor) {
                     seletor.style.display = "none";
                     seletor.innerHTML = "";
@@ -366,6 +369,9 @@
             }
 
             // Caso haja correlações válidas atendendo a ambas as condições
+            if (cardDiag) {
+                cardDiag.classList.remove("card-neutro");
+            }
             if (contadorAlertas) {
                 contadorAlertas.textContent = diag.alertas || (resposta.correlacoes.length + " correlações ativas");
             }
@@ -402,29 +408,41 @@
         function carregarDadosDiagnostico() {
             var urlParams = new URLSearchParams(window.location.search);
             var idServidor = urlParams.get("servidor") || urlParams.get("id") || "SRV-TR01";
+            var btnExportar = document.getElementById("btn_exportar_relatorio");
+            var cardDiag = document.getElementById("card_diagnostico");
+
+            window.dadosDiagnosticoAtual = null;
+            if (btnExportar) btnExportar.disabled = true;
+            if (cardDiag) cardDiag.classList.add("card-neutro");
 
             document.getElementById("crumb_servidor").textContent = idServidor;
             document.getElementById("srv_nome").textContent = "Carregando " + idServidor + "...";
 
             fetch("/diagnosticos/" + encodeURIComponent(idServidor))
                 .then(function (res) {
-                    if (!res.ok) {
-                        throw new Error("Erro na requisição (Status " + res.status + ")");
-                    }
-                    return res.json();
+                    return res.json().catch(function () { return {}; }).then(function (body) {
+                        if (!res.ok) {
+                            throw new Error(body.mensagem || body.erro || ("Erro na requisição (Status " + res.status + ")"));
+                        }
+                        return body;
+                    });
                 })
                 .then(function (resposta) {
                     if (!resposta || !resposta.sucesso) {
                         throw new Error(resposta && resposta.mensagem ? resposta.mensagem : "Não foi possível carregar o diagnóstico.");
                     }
                     window.dadosDiagnosticoAtual = resposta;
+                    if (btnExportar) btnExportar.disabled = false;
                     renderizarDiagnostico(resposta);
                 })
                 .catch(function (erro) {
                     console.error("Erro ao obter diagnóstico do servidor:", erro);
+                    window.dadosDiagnosticoAtual = null;
+                    if (btnExportar) btnExportar.disabled = true;
+                    if (cardDiag) cardDiag.classList.add("card-neutro");
                     document.getElementById("srv_nome").textContent = idServidor;
                     document.getElementById("diag_titulo").textContent = "Diagnóstico indisponível";
-                    document.getElementById("diag_descricao").textContent = "Não foi possível carregar o diagnóstico estatístico do script Python no momento: " + erro.message;
+                    document.getElementById("diag_descricao").textContent = erro.message || "Não foi possível carregar o diagnóstico do servidor no momento.";
                 });
         }
 

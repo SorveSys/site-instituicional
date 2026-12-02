@@ -64,13 +64,38 @@ function obterCaminhoScriptPython() {
     return caminhos[0];
 }
 
-function executarDiagnosticoPython(idServidor) {
+var CACHE_TTL_MS = 25000;
+var cachePythonPorServidor = new Map();
+var cacheIncidentes = null;
+
+function obterCacheServidor(idServidor) {
+    var chave = String(idServidor);
+    var entrada = cachePythonPorServidor.get(chave);
+    if (!entrada) return null;
+    if (Date.now() > entrada.expiresAt) {
+        cachePythonPorServidor.delete(chave);
+        return null;
+    }
+    return entrada.data;
+}
+
+function salvarCacheServidor(idServidor, dados) {
+    if (!dados || dados.sucesso === false) return;
+    cachePythonPorServidor.set(String(idServidor), {
+        expiresAt: Date.now() + CACHE_TTL_MS,
+        data: dados
+    });
+}
+
+function executarDiagnosticoPython(idServidor, idsServidores) {
     return new Promise(function (resolve, reject) {
         var scriptPath = obterCaminhoScriptPython();
         var pythonCmd = process.platform === "win32" ? "python" : "python3";
         var args = [scriptPath, "--json"];
         if (idServidor != null) {
             args.push("--servidor-id", String(idServidor));
+        } else if (Array.isArray(idsServidores) && idsServidores.length > 0) {
+            args.push("--servidor-ids", idsServidores.join(","));
         }
 
         var opcoesExec = {
@@ -105,10 +130,34 @@ function executarDiagnosticoPython(idServidor) {
     });
 }
 
+function normalizarTextoUtf8(valor) {
+    if (typeof valor !== "string" || !valor) {
+        return valor;
+    }
+    // Corrige textos com dupla codificação UTF-8 -> Latin-1 (ex.: "PraÃ§a", "SÃ£o Paulo")
+    if (/[ÃÂ]/.test(valor)) {
+        try {
+            var corrigido = Buffer.from(valor, "latin1").toString("utf8");
+            if (corrigido && !corrigido.includes("\uFFFD")) {
+                return corrigido;
+            }
+        } catch (e) {
+            return valor;
+        }
+    }
+    return valor;
+}
+
 function formatarPayloadFrontend(servidor, dadosPython) {
     var codigo = gerarCodigoServidor(servidor.id_servidor, servidor.tipo_servidor);
-    var localizacao = (servidor.nome_praca || "Praça 01") + 
-                      (servidor.rodovia ? " · " + servidor.rodovia : "") +
+    var nomePraca = normalizarTextoUtf8(servidor.nome_praca) || "Praça 01";
+    var rodovia = normalizarTextoUtf8(servidor.rodovia) || "";
+    var cidade = normalizarTextoUtf8(servidor.cidade) || "";
+    var uf = normalizarTextoUtf8(servidor.uf) || "SP";
+    var concessionaria = normalizarTextoUtf8(servidor.nome_fantasia || servidor.razao_social) || "AquaTech Solutions";
+
+    var localizacao = nomePraca + 
+                      (rodovia ? " · " + rodovia : "") +
                       (servidor.km != null ? " Km " + Number(servidor.km).toFixed(1) : "");
 
     var horaAtualizado = (dadosPython && dadosPython.gerado_em)
@@ -139,12 +188,12 @@ function formatarPayloadFrontend(servidor, dadosPython) {
                 funcao: DESCRICAO_TIPO[servidor.tipo_servidor] || "Captura de informações",
                 ip: servidor.ip_servidor || "192.168.10.11",
                 localizacao: localizacao,
-                concessionaria: servidor.nome_fantasia || servidor.razao_social || "AquaTech Solutions",
-                nome_praca: servidor.nome_praca || "Praça Principal",
-                rodovia: servidor.rodovia || "SP-280",
+                concessionaria: concessionaria,
+                nome_praca: nomePraca,
+                rodovia: rodovia || "SP-280",
                 km: servidor.km,
-                cidade: servidor.cidade || "",
-                uf: servidor.uf || "SP"
+                cidade: cidade,
+                uf: uf
             },
             possui_correlacao: false,
             total_correlacoes: 0,
@@ -264,12 +313,12 @@ function formatarPayloadFrontend(servidor, dadosPython) {
             funcao: DESCRICAO_TIPO[servidor.tipo_servidor] || "Captura de informações",
             ip: servidor.ip_servidor || "192.168.10.11",
             localizacao: localizacao,
-            concessionaria: servidor.nome_fantasia || servidor.razao_social || "AquaTech Solutions",
-            nome_praca: servidor.nome_praca || "Praça Principal",
-            rodovia: servidor.rodovia || "SP-280",
+            concessionaria: concessionaria,
+            nome_praca: nomePraca,
+            rodovia: rodovia || "SP-280",
             km: servidor.km,
-            cidade: servidor.cidade || "",
-            uf: servidor.uf || "SP"
+            cidade: cidade,
+            uf: uf
         },
         possui_correlacao: true,
         total_correlacoes: listaFormatada.length,
@@ -294,31 +343,44 @@ function obterDiagnosticoServidor(req, res) {
 
     diagnosticoModel.buscarIdPorCodigoOuIp(identificador)
         .then(function (resBusca) {
-            var idServidor = (resBusca && resBusca.length > 0) ? resBusca[0].id : 1;
+            if (!resBusca || resBusca.length === 0 || !resBusca[0].id) {
+                return res.status(404).json({
+                    sucesso: false,
+                    mensagem: "Servidor \"" + identificador + "\" não encontrado na base de dados."
+                });
+            }
 
-            return Promise.all([
-                diagnosticoModel.buscarServidorPorId(idServidor),
-                executarDiagnosticoPython(idServidor).catch(function (errPy) {
-                    console.warn("Aviso ao rodar Python para servidor " + idServidor + ":", errPy.message);
-                    return { sucesso: false, erro: errPy.message };
-                })
-            ]).then(function (resultados) {
-                var linhasServidor = resultados[0];
-                var dadosPython = resultados[1];
+            var idServidor = resBusca[0].id;
 
-                var servidor = (linhasServidor && linhasServidor.length > 0)
-                    ? linhasServidor[0]
-                    : {
-                        id_servidor: idServidor,
-                        tipo_servidor: "transito",
-                        ip_servidor: "192.168.10.11",
-                        nome_praca: "Praça 01",
-                        rodovia: "SP-330"
-                    };
+            return diagnosticoModel.buscarServidorPorId(idServidor)
+                .then(function (linhasServidor) {
+                    if (!linhasServidor || linhasServidor.length === 0) {
+                        return res.status(404).json({
+                            sucesso: false,
+                            mensagem: "Servidor \"" + identificador + "\" não encontrado na base de dados."
+                        });
+                    }
 
-                var respostaFormatada = formatarPayloadFrontend(servidor, dadosPython);
-                return res.status(200).json(respostaFormatada);
-            });
+                    var servidor = linhasServidor[0];
+                    var dadosEmCache = obterCacheServidor(idServidor);
+                    var promessaPython = dadosEmCache
+                        ? Promise.resolve(dadosEmCache)
+                        : executarDiagnosticoPython(idServidor)
+                            .then(function (dadosPy) {
+                                salvarCacheServidor(idServidor, dadosPy);
+                                return dadosPy;
+                            })
+                            .catch(function (errPy) {
+                                console.warn("Aviso ao rodar Python para servidor " + idServidor + ":", errPy.message);
+                                return { sucesso: false, erro: errPy.message };
+                            });
+
+                    return promessaPython
+                        .then(function (dadosPython) {
+                            var respostaFormatada = formatarPayloadFrontend(servidor, dadosPython);
+                            return res.status(200).json(respostaFormatada);
+                        });
+                });
         })
         .catch(function (erro) {
             console.error("Erro no controller de diagnóstico:", erro);
@@ -331,27 +393,45 @@ function obterDiagnosticoServidor(req, res) {
 }
 
 function listarServidoresComIncidentes(req, res) {
+    if (cacheIncidentes && Date.now() <= cacheIncidentes.expiresAt) {
+        return res.status(200).json(cacheIncidentes.data);
+    }
+
     diagnosticoModel.listarServidoresComAlertasRecentes()
         .then(function (linhas) {
             var horaAtual = new Date().toLocaleTimeString("pt-BR");
 
             // Se não há nenhum alerta recente no banco nos últimos 30 min, nenhum servidor é elegível
             if (!linhas || linhas.length === 0) {
-                return res.status(200).json({
+                var respostaVazia = {
                     sucesso: true,
                     total_servidores_incidentes: 0,
                     total_criticos: 0,
                     total_moderados: 0,
                     hora_atualizado: horaAtual,
                     incidentes: []
-                });
+                };
+                cacheIncidentes = {
+                    expiresAt: Date.now() + CACHE_TTL_MS,
+                    data: respostaVazia
+                };
+                return res.status(200).json(respostaVazia);
             }
+
+            // Envia ao Python APENAS os IDs dos servidores que realmente têm alertas nos últimos 30 min
+            var idsUnicosSet = new Set();
+            linhas.forEach(function (l) {
+                if (l && l.id_servidor != null) {
+                    idsUnicosSet.add(Number(l.id_servidor));
+                }
+            });
+            var idsComAlerta = Array.from(idsUnicosSet);
 
             // Havendo alertas recentes, consulta a validação estatística do Python para garantir
             // que apenas servidores com correlações históricas válidas e alertas simultâneos apareçam
             return Promise.all([
                 diagnosticoModel.listarServidoresDisponiveis(),
-                executarDiagnosticoPython(null).catch(function (err) {
+                executarDiagnosticoPython(null, idsComAlerta).catch(function (err) {
                     console.warn("Aviso ao rodar Python para incidentes:", err.message);
                     return { sucesso: false, servidores: [] };
                 })
@@ -364,6 +444,8 @@ function listarServidoresComIncidentes(req, res) {
                     dadosLotePy.servidores.forEach(function (p) {
                         if (p && p.servidor && p.servidor.id_servidor) {
                             mapaPython[p.servidor.id_servidor] = p;
+                            // Popula o cache individual para que clicar em "Ver diagnóstico" seja instantâneo
+                            salvarCacheServidor(p.servidor.id_servidor, p);
                         }
                     });
                 }
@@ -445,18 +527,27 @@ function listarServidoresComIncidentes(req, res) {
                         total_alertas: totalAlertasPares,
                         total_correlacoes: payload.total_correlacoes,
                         tags: tags,
-                        url_diagnostico: "diagnostico.html?servidor=" + encodeURIComponent(payload.servidor.nome)
+                        url_diagnostico: "/diagnostico?servidor=" + encodeURIComponent(payload.servidor.nome)
                     });
                 });
 
-                return res.status(200).json({
+                var respostaIncidentes = {
                     sucesso: true,
                     total_servidores_incidentes: incidentes.length,
                     total_criticos: totalCriticos,
                     total_moderados: totalModerados,
                     hora_atualizado: horaAtual,
                     incidentes: incidentes
-                });
+                };
+
+                if (dadosLotePy && dadosLotePy.sucesso !== false) {
+                    cacheIncidentes = {
+                        expiresAt: Date.now() + CACHE_TTL_MS,
+                        data: respostaIncidentes
+                    };
+                }
+
+                return res.status(200).json(respostaIncidentes);
             });
         })
         .catch(function (erro) {

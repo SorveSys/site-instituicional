@@ -60,9 +60,9 @@
                 <span>Diagnóstico de Servidores</span>
             </a>
 
-            <a href="#" class="nav-item">
-                <img src="/assets/icons/overview/ICON-SERVIDORES.svg" alt="" class="ico">
-                <span>Monitoramento Nicolas</span>
+            <a href="/analise-preditiva" class="nav-item">
+                <img src="/assets/icons/overview/ICON-TRENDING.svg" class="ico" alt="">
+                <span>Análise Preditiva</span>
             </a>
 
         </nav>
@@ -194,7 +194,7 @@
         btn.className = "diagnosis-button";
         btn.textContent = "Ver diagnóstico ›";
         btn.onclick = function () {
-            var destino = item.url_diagnostico || ("diagnostico.html?servidor=" + encodeURIComponent(item.codigo || item.id));
+            var destino = item.url_diagnostico || ("/diagnostico?servidor=" + encodeURIComponent(item.codigo || item.id));
             window.location.href = destino;
         };
 
