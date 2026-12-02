@@ -84,7 +84,8 @@
         // Executa geração assíncrona para permitir renderização do spinner
         setTimeout(function () {
             try {
-                gerarDocumentoPDF(dados);
+                var resultado = construirDocumentoPDF(dados);
+                resultado.doc.save(resultado.nomeArquivo);
             } catch (erro) {
                 console.error("Erro ao gerar PDF de diagnóstico:", erro);
                 if (typeof alert === "function") {
@@ -99,7 +100,29 @@
         }, 100);
     }
 
-    function gerarDocumentoPDF(dados) {
+    function gerarRelatorioPDFBase64(dados) {
+        var dadosAlvo = dados || window.dadosDiagnosticoAtual;
+        if (!dadosAlvo || !dadosAlvo.servidor) {
+            throw new Error("Os dados reais do servidor ainda não foram carregados.");
+        }
+        if (!verificarBibliotecaDisponivel()) {
+            throw new Error("A biblioteca de geração de PDF não está disponível no momento.");
+        }
+
+        var resultado = construirDocumentoPDF(dadosAlvo);
+        var dataUri = resultado.doc.output("datauristring");
+        var partes = String(dataUri || "").split(",");
+        if (partes.length < 2 || !partes[1]) {
+            throw new Error("Falha ao serializar o relatório PDF para envio.");
+        }
+
+        return {
+            nomeArquivo: resultado.nomeArquivo,
+            pdfBase64: partes[1]
+        };
+    }
+
+    function construirDocumentoPDF(dados) {
         var jsPDF = window.jspdf.jsPDF;
         if (jsPDF && jsPDF.API && typeof jsPDF.API.autoTable !== "function" && window.jspdfAutoTable) {
             window.jspdfAutoTable.applyPlugin(jsPDF);
@@ -124,14 +147,14 @@
         var resumoAlertas = dadosPy.resumo_alertas || {};
         var resultadosHistoricos = dadosPy.resultados_historicos || [];
 
-        var codigoSrv = servidor.nome || "SRV-TR01";
-        var tipoSrv = servidor.funcao || "Captura de informações";
-        var ipSrv = servidor.ip || "192.168.10.11";
-        var localSrv = servidor.localizacao || "Praça Principal · SP-280 Km 15.5";
-        var concessionariaSrv = servidor.concessionaria || "SorveSys Concessionária";
-        var pracaSrv = servidor.nome_praca || "Praça Lapa";
-        var rodoviaSrv = servidor.rodovia || "SP-280";
-        if (servidor.km != null) {
+        var codigoSrv = servidor.nome || "Não informado";
+        var tipoSrv = servidor.funcao || "Não informado";
+        var ipSrv = servidor.ip || "Não informado";
+        var localSrv = servidor.localizacao || "Não informado";
+        var concessionariaSrv = servidor.concessionaria || "Não informado";
+        var pracaSrv = servidor.nome_praca || "Não informado";
+        var rodoviaSrv = servidor.rodovia || "Não informado";
+        if (servidor.rodovia && servidor.km != null) {
             rodoviaSrv += " Km " + Number(servidor.km).toFixed(1);
         }
 
@@ -466,13 +489,12 @@
             });
         } else {
             linhasTabelaEstatistica.push([
-                "Uso de CPU x Temperatura da CPU", "0.96", "Positiva (Muito forte)", "34 pares", "Válida (n >= 30)", "Períodos com maior uso de CPU tendem a coincidir com temperaturas mais elevadas."
-            ]);
-            linhasTabelaEstatistica.push([
-                "Uso de CPU x Uso de RAM", "0.94", "Positiva (Muito forte)", "35 pares", "Válida (n >= 30)", "Aumentos no uso de CPU costumam ocorrer em conjunto com maior consumo de RAM."
-            ]);
-            linhasTabelaEstatistica.push([
-                "Espaço em Disco Utilizado x Disponível", "-1.00", "Negativa (Muito forte)", "33 pares", "Válida (n >= 30)", "Comportamento esperado: aumento de disco usado reduz o disco disponível."
+                "Nenhum par analisado",
+                "N/A",
+                "Indisponível",
+                "0 pares",
+                "Indisponível",
+                "Nenhum resultado estatístico histórico foi retornado para este servidor no momento."
             ]);
         }
 
@@ -589,10 +611,13 @@
         }
 
         // ==========================================
-        // 8. SALVA O ARQUIVO PDF
+        // 8. RETORNA O DOCUMENTO PDF E O NOME DO ARQUIVO
         // ==========================================
         var nomeArquivo = "relatorio_diagnostico_" + codigoSrv.replace(/[^A-Za-z0-9_-]/g, "_") + "_" + formatarDataArquivo() + ".pdf";
-        doc.save(nomeArquivo);
+        return {
+            doc: doc,
+            nomeArquivo: nomeArquivo
+        };
     }
 
     function desenharTituloSecao(doc, titulo, x, y) {
@@ -626,5 +651,6 @@
 
     // Exporta globalmente
     window.exportarRelatorioPDF = exportarRelatorioPDF;
+    window.gerarRelatorioPDFBase64 = gerarRelatorioPDFBase64;
 
 })(window);
