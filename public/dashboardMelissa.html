@@ -194,7 +194,7 @@
         btn.className = "diagnosis-button";
         btn.textContent = "Ver diagnóstico ›";
         btn.onclick = function () {
-            var destino = item.url_diagnostico || ("diagnostico.html?servidor=" + encodeURIComponent(item.codigo || item.id));
+            var destino = item.url_diagnostico || ("/diagnostico?servidor=" + encodeURIComponent(item.codigo || item.id));
             window.location.href = destino;
         };
 
