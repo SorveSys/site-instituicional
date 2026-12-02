@@ -9,14 +9,31 @@ if (!process.env.DB_USER) {
     require("dotenv").config({ path: path.resolve(__dirname, "..", "..", arquivoEnv) });
 }
 
+var pool = null;
+
 function getMySqlConfig() {
     return {
         host: process.env.DB_HOST || "127.0.0.1",
         database: process.env.DB_DATABASE || "sorvesys_db",
         user: process.env.DB_USER || "root",
         password: process.env.DB_PASSWORD,
-        port: Number(process.env.DB_PORT) || 3306
+        port: Number(process.env.DB_PORT) || 3306,
+        charset: "utf8mb4",
+        allowPublicKeyRetrieval: true,
+        connectTimeout: 20000,
+        waitForConnections: true,
+        connectionLimit: 10,
+        queueLimit: 0,
+        enableKeepAlive: true,
+        keepAliveInitialDelay: 10000
     };
+}
+
+function getPool() {
+    if (!pool) {
+        pool = mysql.createPool(getMySqlConfig());
+    }
+    return pool;
 }
 
 function executar(instrucao, valores) {
@@ -35,39 +52,18 @@ function executar(instrucao, valores) {
     }
 
     return new Promise(function (resolve, reject) {
-
-        var conexao = mysql.createConnection(getMySqlConfig());
-
-        conexao.connect(function (erroConexao) {
-
-            if (erroConexao) {
-                console.error("Erro ao conectar no MySQL:", erroConexao.sqlMessage || erroConexao.message);
-                return reject(erroConexao);
-            }
-
-            conexao.query(
-                instrucao,
-                valores || [],
-                function (erro, resultados) {
-
-                    conexao.end(function (erroFechar) {
-                        if (erroFechar) {
-                            console.error(
-                                "Erro ao fechar conexão:",
-                                erroFechar
-                            );
-                        }
-                    });
-
-                    if (erro) {
-                        console.error("Erro SQL:", erro.sqlMessage);
-                        return reject(erro);
-                    }
-
-                    resolve(resultados);
+        getPool().query(
+            instrucao,
+            valores || [],
+            function (erro, resultados) {
+                if (erro) {
+                    console.error("Erro SQL/MySQL:", erro.sqlMessage || erro.message);
+                    return reject(erro);
                 }
-            );
-        });
+
+                resolve(resultados);
+            }
+        );
     });
 }
 

@@ -129,6 +129,11 @@ CREATE TABLE chamado (
         CHECK (origem IN ('Manual', 'Automatico'))
 );
 
+CREATE USER IF NOT EXISTS 'agente_pedagio'@'%' IDENTIFIED BY 'SenhaCaptura123!';
+GRANT SELECT, INSERT ON sorvesys_db.* TO 'agente_pedagio'@'%';
+GRANT UPDATE ON sorvesys_db.alerta TO 'agente_pedagio'@'%';
+FLUSH PRIVILEGES;
+
 -- Índices para consultas analíticas e dashboard executiva
 CREATE INDEX idx_rm_config_metrica_dt ON registro_monitoramento (fk_config, fk_metrica, dt_hora DESC);
 CREATE INDEX idx_rm_dt_hora ON registro_monitoramento (dt_hora);
