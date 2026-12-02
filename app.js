@@ -77,6 +77,11 @@ Object.keys(paginas).forEach(function (rota) {
 // ======================================================
 
 app.use("/", indexRouter);
+app.use("/", indexRouter);
+app.use("/api/aly", alyRouter);app.use("/", indexRouter);
+app.use("/api/aly", alyRouter);
+app.use("/usuarios", usuarioRouter);
+app.use("/usuarios", usuarioRouter);app.use("/api/aly", alyRouter);
 app.use("/usuarios", usuarioRouter);
 app.use("/empresas", empresasRouter);
 app.use("/concessionarias", concessionariaRouter);
