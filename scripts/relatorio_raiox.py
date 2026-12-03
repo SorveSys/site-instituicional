@@ -2,17 +2,17 @@
 SorveSys - Raio-X de Conectividade
 Gera o relatorio consolidado em PDF (Python) e permite:
   - modo=local : salva o PDF em relatorios/ e retorna o caminho para download
-  - modo=slack : salva o PDF e envia para o Slack (via SLACK_BOT_TOKEN + SLACK_CHANNEL_ID ou SLACK_WEBHOOK_URL)
+  - modo=email : salva o PDF e envia por e-mail usando as variaveis SMTP do .env/.env.dev
 """
 
 import argparse
 import json
 import os
+import smtplib
 import sys
 import tempfile
-import urllib.parse
-import urllib.request
 from datetime import datetime, timedelta
+from email.message import EmailMessage
 from pathlib import Path
 
 import matplotlib
@@ -35,12 +35,20 @@ except ImportError:
 SLA_META_PCT = 99.5
 LIMITE_CRITICO_LATENCIA_MS = 20.0
 
+COR_NAVY = colors.HexColor("#0B1324")
+COR_NAVY_2 = colors.HexColor("#131C31")
+COR_LARANJA = colors.HexColor("#F97316")
+COR_LARANJA_CLARO = colors.HexColor("#FF9A1A")
 COR_PRIMARIA = colors.HexColor("#0F172A")
-COR_VERDE = colors.HexColor("#16A34A")
+COR_VERDE = colors.HexColor("#059669")
+COR_VERDE_CLARO = colors.HexColor("#ECFDF5")
+COR_AMBAR = colors.HexColor("#D97706")
+COR_AMBAR_CLARO = colors.HexColor("#FFFBEB")
 COR_VERMELHO = colors.HexColor("#DC2626")
+COR_VERMELHO_CLARO = colors.HexColor("#FEF2F2")
 COR_FUNDO_CARD = colors.HexColor("#F8FAFC")
-COR_BORDA = colors.HexColor("#CBD5E1")
-COR_TEXTO_SUAVE = colors.HexColor("#475569")
+COR_BORDA = colors.HexColor("#E5E9F0")
+COR_TEXTO_SUAVE = colors.HexColor("#64748B")
 
 
 def carregar_env_projeto() -> None:
@@ -241,40 +249,68 @@ def gerar_grafico_latencia(serie_latencia: list, caminho_png: Path) -> bool:
         por_serie[nome]["x"].append(row["dt_hora"])
         por_serie[nome]["y"].append(float(row["latencia_ms"]))
 
+    paleta = ["#F97316", "#059669", "#0B1324", "#D97706", "#3B82F6"]
+
     fig, ax = plt.subplots(figsize=(8.2, 3.0), dpi=150)
-    for nome, pontos in por_serie.items():
-        ax.plot(pontos["x"], pontos["y"], marker="o", markersize=3, linewidth=1.8, label=nome)
+    fig.patch.set_facecolor("#FFFFFF")
+    ax.set_facecolor("#F8FAFC")
+
+    for idx, (nome, pontos) in enumerate(por_serie.items()):
+        cor = paleta[idx % len(paleta)]
+        ax.plot(pontos["x"], pontos["y"], marker="o", markersize=3.2, linewidth=2.0, color=cor, label=nome)
+        if idx == 0:
+            ax.fill_between(pontos["x"], pontos["y"], color=cor, alpha=0.10)
 
     ax.axhline(
         LIMITE_CRITICO_LATENCIA_MS,
         color="#DC2626",
         linestyle="--",
-        linewidth=1.4,
+        linewidth=1.5,
         label=f"Limite Critico ({LIMITE_CRITICO_LATENCIA_MS:.0f} ms)",
     )
-    ax.set_title("Historico de Latencia (ms)", fontsize=11, fontweight="bold", color="#0F172A")
-    ax.set_ylabel("Latencia (ms)", fontsize=9)
+    ax.set_title("Historico de Latencia (ms)", fontsize=11, fontweight="bold", color="#0F172A", pad=10)
+    ax.set_ylabel("Latencia (ms)", fontsize=9, color="#475569")
+    ax.tick_params(colors="#475569", labelsize=8)
+    ax.spines["top"].set_visible(False)
+    ax.spines["right"].set_visible(False)
+    ax.spines["left"].set_color("#E5E9F0")
+    ax.spines["bottom"].set_color("#E5E9F0")
     ax.xaxis.set_major_formatter(mdates.DateFormatter("%H:%M"))
-    ax.grid(True, linestyle=":", alpha=0.5)
-    ax.legend(loc="upper left", fontsize=7.5, frameon=True)
+    ax.grid(True, linestyle=":", alpha=0.6, color="#CBD5E1")
+    ax.legend(loc="upper left", fontsize=7.5, frameon=True, facecolor="#FFFFFF", edgecolor="#E5E9F0")
     fig.tight_layout()
     fig.savefig(caminho_png)
     plt.close(fig)
     return True
 
 
+def desenhar_rodape(canvas, doc) -> None:
+    canvas.saveState()
+    canvas.setStrokeColor(COR_BORDA)
+    canvas.setLineWidth(0.6)
+    canvas.line(15 * mm, 12 * mm, A4[0] - 15 * mm, 12 * mm)
+    canvas.setFont("Helvetica", 8)
+    canvas.setFillColor(COR_TEXTO_SUAVE)
+    canvas.drawString(15 * mm, 8 * mm, "SorveSys NOC — Monitoramento de Sistemas Rodoviarios")
+    canvas.drawRightString(A4[0] - 15 * mm, 8 * mm, f"Pagina {doc.page}")
+    canvas.restoreState()
+
+
 def montar_pdf(dados: dict, destino_pdf: Path) -> dict:
     destino_pdf.parent.mkdir(parents=True, exist_ok=True)
     styles = getSampleStyleSheet()
 
-    estilo_titulo = ParagraphStyle(
-        "SorveTitulo", parent=styles["Title"], fontSize=17, textColor=COR_PRIMARIA, spaceAfter=4
+    estilo_header_titulo = ParagraphStyle(
+        "SorveHeaderTitulo", parent=styles["Title"], fontSize=16, leading=19, textColor=colors.white, alignment=0
     )
-    estilo_subtitulo = ParagraphStyle(
-        "SorveSub", parent=styles["Normal"], fontSize=9.5, textColor=COR_TEXTO_SUAVE, spaceAfter=10
+    estilo_header_sub = ParagraphStyle(
+        "SorveHeaderSub", parent=styles["Normal"], fontSize=9, leading=12, textColor=colors.HexColor("#CBD5E1")
+    )
+    estilo_meta = ParagraphStyle(
+        "SorveMeta", parent=styles["Normal"], fontSize=9, leading=13, textColor=COR_PRIMARIA, spaceBefore=6, spaceAfter=10
     )
     estilo_secao = ParagraphStyle(
-        "SorveSecao", parent=styles["Heading2"], fontSize=12, textColor=COR_PRIMARIA, spaceBefore=10, spaceAfter=6
+        "SorveSecao", parent=styles["Heading2"], fontSize=11.5, textColor=COR_NAVY, spaceBefore=10, spaceAfter=6
     )
     estilo_corpo = ParagraphStyle(
         "SorveCorpo", parent=styles["Normal"], fontSize=9.5, leading=13, textColor=COR_PRIMARIA
@@ -299,45 +335,83 @@ def montar_pdf(dados: dict, destino_pdf: Path) -> dict:
         pagesize=A4,
         leftMargin=15 * mm,
         rightMargin=15 * mm,
-        topMargin=15 * mm,
-        bottomMargin=15 * mm,
+        topMargin=14 * mm,
+        bottomMargin=18 * mm,
     )
 
     elementos = []
-    elementos.append(Paragraph("SorveSys — Raio-X de Conectividade", estilo_titulo))
+
+    # Cabecalho institucional SorveSys (Navy + Logo + Faixa Laranja)
+    raiz = Path(__file__).resolve().parent.parent
+    caminho_logo = raiz / "public" / "assets" / "LOGO_SORVESYS.png"
+    celula_logo = (
+        Image(str(caminho_logo), width=16 * mm, height=16 * mm, kind="proportional")
+        if caminho_logo.exists()
+        else Paragraph("<b>SorveSys</b>", estilo_header_titulo)
+    )
+    celula_texto_topo = [
+        Paragraph("SorveSys <font color='#F97316'>NOC</font> — Raio-X de Conectividade", estilo_header_titulo),
+        Paragraph("Relatorio Consolidado de Rede e Disponibilidade Rodoviaria", estilo_header_sub),
+    ]
+    banner = Table([[celula_logo, celula_texto_topo]], colWidths=[22 * mm, 158 * mm])
+    banner.setStyle(
+        TableStyle(
+            [
+                ("BACKGROUND", (0, 0), (-1, -1), COR_NAVY),
+                ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
+                ("LEFTPADDING", (0, 0), (-1, -1), 10),
+                ("RIGHTPADDING", (0, 0), (-1, -1), 10),
+                ("TOPPADDING", (0, 0), (-1, -1), 10),
+                ("BOTTOMPADDING", (0, 0), (-1, -1), 10),
+                ("LINEBELOW", (0, 0), (-1, -1), 3, COR_LARANJA),
+            ]
+        )
+    )
+    elementos.append(banner)
+
     elementos.append(
         Paragraph(
             f"<b>Concessionaria / Empresa:</b> {empresa['nome_fantasia']} (CNPJ {formatar_cnpj(empresa['cnpj'])})<br/>"
-            f"<b>Periodo:</b> {dados['inicio'].strftime('%d/%m/%Y %H:%M')} ate {dados['fim'].strftime('%d/%m/%Y %H:%M')} | "
+            f"<b>Periodo Analisado:</b> {dados['inicio'].strftime('%d/%m/%Y %H:%M')} ate {dados['fim'].strftime('%d/%m/%Y %H:%M')} &nbsp;|&nbsp; "
             f"<b>Emitido em:</b> {datetime.now().strftime('%d/%m/%Y %H:%M')}",
-            estilo_subtitulo,
+            estilo_meta,
         )
     )
 
+    # Cards de KPIs com a semantica de cores SorveSys
     sla_label = "DENTRO DA META" if sla_ok else "ABAIXO DA META"
     tabela_kpi = Table(
         [
-            ["Disponibilidade (SLA)", "Latencia Media", "Perda Maxima", "Alertas Criticos"],
+            ["DISPONIBILIDADE (SLA)", "LATENCIA MEDIA", "PERDA MAXIMA", "ALERTAS CRITICOS"],
             [
-                f"{disp_geral:.2f}% ({sla_label})" if disps else "Sem leituras",
+                f"{disp_geral:.2f}%\n({sla_label})" if disps else "Sem leituras",
                 f"{lat_geral:.2f} ms" if lats else "--",
                 f"{perda_pico:.1f}%" if perdas else "--",
                 str(qtd_criticos),
             ],
         ],
-        colWidths=[48 * mm, 42 * mm, 42 * mm, 40 * mm],
+        colWidths=[48 * mm, 44 * mm, 44 * mm, 44 * mm],
     )
     tabela_kpi.setStyle(
         TableStyle(
             [
-                ("BACKGROUND", (0, 0), (-1, 0), COR_PRIMARIA),
-                ("TEXTCOLOR", (0, 0), (-1, 0), colors.white),
+                ("BACKGROUND", (0, 0), (0, 1), COR_VERDE_CLARO if sla_ok else COR_VERMELHO_CLARO),
+                ("BACKGROUND", (1, 0), (1, 1), COR_AMBAR_CLARO),
+                ("BACKGROUND", (2, 0), (2, 1), COR_VERMELHO_CLARO if perda_pico >= 50 else COR_FUNDO_CARD),
+                ("BACKGROUND", (3, 0), (3, 1), COR_VERMELHO_CLARO if qtd_criticos > 0 else COR_FUNDO_CARD),
+                ("LINEABOVE", (0, 0), (0, 0), 2.5, COR_VERDE if sla_ok else COR_VERMELHO),
+                ("LINEABOVE", (1, 0), (1, 0), 2.5, COR_AMBAR),
+                ("LINEABOVE", (2, 0), (2, 0), 2.5, COR_VERMELHO if perda_pico >= 50 else COR_LARANJA),
+                ("LINEABOVE", (3, 0), (3, 0), 2.5, COR_VERMELHO if qtd_criticos > 0 else COR_NAVY),
                 ("FONTNAME", (0, 0), (-1, 0), "Helvetica-Bold"),
-                ("FONTSIZE", (0, 0), (-1, 0), 8.5),
-                ("BACKGROUND", (0, 1), (-1, 1), COR_FUNDO_CARD),
+                ("FONTSIZE", (0, 0), (-1, 0), 7.5),
+                ("TEXTCOLOR", (0, 0), (-1, 0), COR_TEXTO_SUAVE),
                 ("FONTNAME", (0, 1), (-1, 1), "Helvetica-Bold"),
-                ("FONTSIZE", (0, 1), (-1, 1), 10),
+                ("FONTSIZE", (0, 1), (-1, 1), 11),
                 ("TEXTCOLOR", (0, 1), (0, 1), COR_VERDE if sla_ok else COR_VERMELHO),
+                ("TEXTCOLOR", (1, 1), (1, 1), COR_AMBAR),
+                ("TEXTCOLOR", (2, 1), (2, 1), COR_VERMELHO if perda_pico >= 50 else COR_PRIMARIA),
+                ("TEXTCOLOR", (3, 1), (3, 1), COR_VERMELHO if qtd_criticos > 0 else COR_PRIMARIA),
                 ("ALIGN", (0, 0), (-1, -1), "CENTER"),
                 ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
                 ("BOX", (0, 0), (-1, -1), 0.75, COR_BORDA),
@@ -350,9 +424,10 @@ def montar_pdf(dados: dict, destino_pdf: Path) -> dict:
     elementos.append(tabela_kpi)
     elementos.append(Spacer(1, 8))
 
-    elementos.append(Paragraph("Saude de Rede por Praca e Servidor", estilo_secao))
+    elementos.append(Paragraph("<font color='#F97316'>|</font> Saude de Rede por Praca e Servidor", estilo_secao))
     linhas_srv = [["Praca / Rodovia", "Servidor", "IP", "Disp. (%)", "Lat. Med/Max", "Perda Max", "Status"]]
-    for s in servidores:
+    estilos_status_srv = []
+    for idx_row, s in enumerate(servidores, start=1):
         disp_str = f"{s['disponibilidade_pct']:.2f}%" if s["disponibilidade_pct"] is not None else "-"
         lat_str = (
             f"{s['latencia_media']:.1f} / {s['latencia_max']:.1f} ms"
@@ -360,6 +435,17 @@ def montar_pdf(dados: dict, destino_pdf: Path) -> dict:
             else "-"
         )
         perda_str = f"{s['perda_max']:.1f}%" if s["perda_max"] is not None else "-"
+        st_txt = status_texto(s["status_atual"])
+        if st_txt == "Critico":
+            estilos_status_srv.append(("TEXTCOLOR", (6, idx_row), (6, idx_row), COR_VERMELHO))
+            estilos_status_srv.append(("BACKGROUND", (6, idx_row), (6, idx_row), COR_VERMELHO_CLARO))
+        elif st_txt == "Alerta":
+            estilos_status_srv.append(("TEXTCOLOR", (6, idx_row), (6, idx_row), COR_AMBAR))
+            estilos_status_srv.append(("BACKGROUND", (6, idx_row), (6, idx_row), COR_AMBAR_CLARO))
+        elif st_txt == "Operacional":
+            estilos_status_srv.append(("TEXTCOLOR", (6, idx_row), (6, idx_row), COR_VERDE))
+            estilos_status_srv.append(("BACKGROUND", (6, idx_row), (6, idx_row), COR_VERDE_CLARO))
+
         linhas_srv.append(
             [
                 f"{s['nome_praca']} ({s['rodovia']})",
@@ -368,24 +454,26 @@ def montar_pdf(dados: dict, destino_pdf: Path) -> dict:
                 disp_str,
                 lat_str,
                 perda_str,
-                status_texto(s["status_atual"]),
+                st_txt,
             ]
         )
 
-    tabela_srv = Table(linhas_srv, colWidths=[42 * mm, 22 * mm, 26 * mm, 18 * mm, 28 * mm, 18 * mm, 22 * mm])
+    tabela_srv = Table(linhas_srv, colWidths=[44 * mm, 22 * mm, 26 * mm, 18 * mm, 30 * mm, 18 * mm, 22 * mm])
     tabela_srv.setStyle(
         TableStyle(
             [
-                ("BACKGROUND", (0, 0), (-1, 0), COR_PRIMARIA),
+                ("BACKGROUND", (0, 0), (-1, 0), COR_NAVY),
                 ("TEXTCOLOR", (0, 0), (-1, 0), colors.white),
                 ("FONTNAME", (0, 0), (-1, 0), "Helvetica-Bold"),
                 ("FONTSIZE", (0, 0), (-1, -1), 8),
                 ("ROWBACKGROUNDS", (0, 1), (-1, -1), [colors.white, COR_FUNDO_CARD]),
                 ("ALIGN", (3, 1), (-1, -1), "CENTER"),
+                ("FONTNAME", (6, 1), (6, -1), "Helvetica-Bold"),
                 ("BOX", (0, 0), (-1, -1), 0.75, COR_BORDA),
                 ("INNERGRID", (0, 0), (-1, -1), 0.4, COR_BORDA),
                 ("TOPPADDING", (0, 0), (-1, -1), 5),
                 ("BOTTOMPADDING", (0, 0), (-1, -1), 5),
+                *estilos_status_srv,
             ]
         )
     )
@@ -397,48 +485,60 @@ def montar_pdf(dados: dict, destino_pdf: Path) -> dict:
 
     try:
         if gerar_grafico_latencia(dados["serie_latencia"], caminho_png):
-            elementos.append(Paragraph("Historico de Latencia vs Limite Critico", estilo_secao))
-            elementos.append(Image(str(caminho_png), width=175 * mm, height=64 * mm))
+            elementos.append(Paragraph("<font color='#F97316'>|</font> Historico de Latencia vs Limite Critico", estilo_secao))
+            elementos.append(Image(str(caminho_png), width=180 * mm, height=66 * mm))
             elementos.append(Spacer(1, 6))
 
-        elementos.append(Paragraph("Registro de Instabilidades e Chamados Jira", estilo_secao))
+        elementos.append(Paragraph("<font color='#F97316'>|</font> Registro de Instabilidades e Chamados Jira", estilo_secao))
         if not alertas:
             elementos.append(Paragraph("Nenhuma instabilidade registrada no periodo.", estilo_corpo))
         else:
             linhas_alertas = [["Data/Hora", "Praca / Servidor", "Categoria", "Descricao", "Jira"]]
-            for a in alertas:
+            estilos_cat_alertas = []
+            for idx_a, a in enumerate(alertas, start=1):
+                cat = str(a["categoria"] or "")
+                if cat.lower() == "critico":
+                    estilos_cat_alertas.append(("TEXTCOLOR", (2, idx_a), (2, idx_a), COR_VERMELHO))
+                    estilos_cat_alertas.append(("BACKGROUND", (2, idx_a), (2, idx_a), COR_VERMELHO_CLARO))
+                else:
+                    estilos_cat_alertas.append(("TEXTCOLOR", (2, idx_a), (2, idx_a), COR_AMBAR))
+                    estilos_cat_alertas.append(("BACKGROUND", (2, idx_a), (2, idx_a), COR_AMBAR_CLARO))
+
                 linhas_alertas.append(
                     [
                         a["dt_hora"].strftime("%d/%m %H:%M"),
                         f"{a['nome_praca']}\n{a['tipo_servidor']} ({a['ip']})",
-                        a["categoria"],
-                        Paragraph(a["descricao"], ParagraphStyle("Desc", fontSize=7.5, leading=9.5)),
+                        cat,
+                        Paragraph(a["descricao"], ParagraphStyle("Desc", fontSize=7.5, leading=9.5, textColor=COR_PRIMARIA)),
                         a["chave_jira"] or "-",
                     ]
                 )
 
             tabela_alertas = Table(
-                linhas_alertas, colWidths=[24 * mm, 36 * mm, 20 * mm, 76 * mm, 20 * mm]
+                linhas_alertas, colWidths=[24 * mm, 38 * mm, 20 * mm, 78 * mm, 20 * mm]
             )
             tabela_alertas.setStyle(
                 TableStyle(
                     [
-                        ("BACKGROUND", (0, 0), (-1, 0), COR_PRIMARIA),
+                        ("BACKGROUND", (0, 0), (-1, 0), COR_NAVY),
                         ("TEXTCOLOR", (0, 0), (-1, 0), colors.white),
                         ("FONTNAME", (0, 0), (-1, 0), "Helvetica-Bold"),
                         ("FONTSIZE", (0, 0), (-1, -1), 7.8),
                         ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
+                        ("ALIGN", (2, 1), (2, -1), "CENTER"),
+                        ("FONTNAME", (2, 1), (2, -1), "Helvetica-Bold"),
                         ("ROWBACKGROUNDS", (0, 1), (-1, -1), [colors.white, COR_FUNDO_CARD]),
                         ("BOX", (0, 0), (-1, -1), 0.75, COR_BORDA),
                         ("INNERGRID", (0, 0), (-1, -1), 0.4, COR_BORDA),
                         ("TOPPADDING", (0, 0), (-1, -1), 4),
                         ("BOTTOMPADDING", (0, 0), (-1, -1), 4),
+                        *estilos_cat_alertas,
                     ]
                 )
             )
             elementos.append(tabela_alertas)
 
-        doc.build(elementos)
+        doc.build(elementos, onFirstPage=desenhar_rodape, onLaterPages=desenhar_rodape)
     finally:
         if caminho_png.exists():
             caminho_png.unlink()
@@ -452,98 +552,57 @@ def montar_pdf(dados: dict, destino_pdf: Path) -> dict:
     }
 
 
-def enviar_para_slack(caminho_pdf: Path, empresa_nome: str, resumo: dict) -> str:
-    bot_token = os.getenv("SLACK_BOT_TOKEN", "").strip()
-    channel_id = os.getenv("SLACK_CHANNEL_ID", "").strip()
-    webhook_url = os.getenv("SLACK_WEBHOOK_URL", "").strip()
+def enviar_para_email(caminho_pdf: Path, empresa_nome: str, resumo: dict, destinatario: str | None) -> str:
+    smtp_host = os.getenv("SMTP_HOST", "").strip()
+    smtp_port = int(os.getenv("SMTP_PORT", "587"))
+    smtp_secure = os.getenv("SMTP_SECURE", "false").strip().lower() == "true" or smtp_port == 465
+    smtp_user = os.getenv("SMTP_USER", "").strip()
+    smtp_pass = os.getenv("SMTP_PASS", "").strip()
+    smtp_from = os.getenv("SMTP_FROM", "").strip() or smtp_user
 
-    if bot_token and channel_id:
-        tamanho = caminho_pdf.stat().st_size
-        params = urllib.parse.urlencode({"filename": caminho_pdf.name, "length": tamanho}).encode("utf-8")
-        req_url = urllib.request.Request(
-            "https://slack.com/api/files.getUploadURLExternal",
-            data=params,
-            headers={
-                "Authorization": f"Bearer {bot_token}",
-                "Content-Type": "application/x-www-form-urlencoded",
-            },
-            method="POST",
+    destino = (destinatario or os.getenv("EMAIL_DESTINATARIO", "") or smtp_user).strip()
+
+    if not smtp_host or not smtp_user or not smtp_pass:
+        raise RuntimeError(
+            "SMTP nao configurado. Defina SMTP_HOST, SMTP_USER e SMTP_PASS no arquivo .env/.env.dev."
         )
-        with urllib.request.urlopen(req_url, timeout=15) as resp:
-            meta = json.loads(resp.read().decode("utf-8"))
-        if not meta.get("ok"):
-            raise RuntimeError(f"Slack files.getUploadURLExternal falhou: {meta.get('error')}")
+    if not destino:
+        raise RuntimeError("Informe o e-mail de destino para enviar o relatorio.")
 
-        upload_url = meta["upload_url"]
-        file_id = meta["file_id"]
-
-        with open(caminho_pdf, "rb") as f:
-            pdf_bytes = f.read()
-
-        req_upload = urllib.request.Request(
-            upload_url,
-            data=pdf_bytes,
-            headers={"Content-Type": "application/pdf"},
-            method="POST",
-        )
-        with urllib.request.urlopen(req_upload, timeout=20) as resp:
-            if resp.status >= 300:
-                raise RuntimeError(f"Upload do PDF para o Slack falhou (HTTP {resp.status})")
-
-        comentario = (
-            f"*SorveSys — Raio-X de Conectividade ({empresa_nome})*\n"
-            f"Disponibilidade: *{resumo['disp_geral']:.2f}%* | "
-            f"Latencia Media: *{resumo['lat_geral']:.2f} ms* | "
-            f"Perda Max: *{resumo['perda_pico']:.1f}%* | "
-            f"Alertas Criticos: *{resumo['qtd_criticos']}*"
-        )
-        payload = json.dumps(
-            {
-                "files": [{"id": file_id, "title": caminho_pdf.name}],
-                "channel_id": channel_id,
-                "initial_comment": comentario,
-            }
-        ).encode("utf-8")
-        req_complete = urllib.request.Request(
-            "https://slack.com/api/files.completeUploadExternal",
-            data=payload,
-            headers={
-                "Authorization": f"Bearer {bot_token}",
-                "Content-Type": "application/json; charset=utf-8",
-            },
-            method="POST",
-        )
-        with urllib.request.urlopen(req_complete, timeout=15) as resp:
-            done = json.loads(resp.read().decode("utf-8"))
-        if not done.get("ok"):
-            raise RuntimeError(f"Slack files.completeUploadExternal falhou: {done.get('error')}")
-
-        return "PDF anexado e enviado para o canal do Slack."
-
-    if webhook_url:
-        texto = (
-            f"*[SorveSys] Raio-X de Conectividade — {empresa_nome}*\n"
-            f"Disponibilidade: *{resumo['disp_geral']:.2f}%* | "
-            f"Latencia Media: *{resumo['lat_geral']:.2f} ms* | "
-            f"Perda Maxima: *{resumo['perda_pico']:.1f}%* | "
-            f"Alertas Criticos: *{resumo['qtd_criticos']}*\n"
-            f"_PDF salvo em:_ `{caminho_pdf.name}`"
-        )
-        payload = json.dumps({"text": texto}).encode("utf-8")
-        req = urllib.request.Request(
-            webhook_url,
-            data=payload,
-            headers={"Content-Type": "application/json; charset=utf-8"},
-            method="POST",
-        )
-        with urllib.request.urlopen(req, timeout=10) as resp:
-            if resp.status >= 300:
-                raise RuntimeError(f"Webhook do Slack retornou HTTP {resp.status}")
-        return "Resumo do relatorio enviado para o Webhook do Slack (configure SLACK_BOT_TOKEN e SLACK_CHANNEL_ID para anexar o PDF)."
-
-    raise RuntimeError(
-        "Slack nao configurado. Defina SLACK_BOT_TOKEN + SLACK_CHANNEL_ID (ou SLACK_WEBHOOK_URL) no arquivo .env/.env.dev."
+    msg = EmailMessage()
+    msg["Subject"] = f"[SorveSys] Raio-X de Conectividade - {empresa_nome}"
+    msg["From"] = smtp_from
+    msg["To"] = destino
+    msg.set_content(
+        f"Ola,\n\n"
+        f"Segue em anexo o relatorio consolidado de conectividade (Raio-X de Rede) de {empresa_nome}.\n\n"
+        f"Resumo do periodo:\n"
+        f"- Disponibilidade (SLA): {resumo['disp_geral']:.2f}%\n"
+        f"- Latencia Media: {resumo['lat_geral']:.2f} ms\n"
+        f"- Perda Maxima: {resumo['perda_pico']:.1f}%\n"
+        f"- Alertas Criticos: {resumo['qtd_criticos']}\n\n"
+        f"Atenciosamente,\nSorveSys NOC"
     )
+
+    with open(caminho_pdf, "rb") as f:
+        msg.add_attachment(
+            f.read(),
+            maintype="application",
+            subtype="pdf",
+            filename=caminho_pdf.name,
+        )
+
+    if smtp_secure:
+        with smtplib.SMTP_SSL(smtp_host, smtp_port, timeout=20) as server:
+            server.login(smtp_user, smtp_pass)
+            server.send_message(msg)
+    else:
+        with smtplib.SMTP(smtp_host, smtp_port, timeout=20) as server:
+            server.starttls()
+            server.login(smtp_user, smtp_pass)
+            server.send_message(msg)
+
+    return f"Relatório PDF enviado por e-mail para {destino}."
 
 
 def main() -> None:
@@ -553,7 +612,8 @@ def main() -> None:
     parser.add_argument("--empresa-id", type=int, default=None)
     parser.add_argument("--fk-config", type=int, default=None)
     parser.add_argument("--horas", type=int, default=24)
-    parser.add_argument("--modo", choices=["local", "slack"], default="local")
+    parser.add_argument("--modo", choices=["local", "email"], default="local")
+    parser.add_argument("--destinatario", type=str, default=None)
     args = parser.parse_args()
 
     dados = carregar_dados_banco(args.empresa_id, args.fk_config, args.horas)
@@ -564,10 +624,15 @@ def main() -> None:
     caminho_pdf = raiz / "relatorios" / f"raiox_conectividade_{nome_limpo}_{timestamp}.pdf"
 
     resumo = montar_pdf(dados, caminho_pdf)
-    detalhe_slack = None
+    detalhe_envio = None
 
-    if args.modo == "slack":
-        detalhe_slack = enviar_para_slack(caminho_pdf, dados["empresa"]["nome_fantasia"], resumo)
+    if args.modo == "email":
+        detalhe_envio = enviar_para_email(
+            caminho_pdf,
+            dados["empresa"]["nome_fantasia"],
+            resumo,
+            args.destinatario,
+        )
 
     print(
         json.dumps(
@@ -576,7 +641,7 @@ def main() -> None:
                 "modo": args.modo,
                 "arquivo": str(caminho_pdf),
                 "nomeArquivo": caminho_pdf.name,
-                "detalhe": detalhe_slack or "PDF gerado localmente.",
+                "detalhe": detalhe_envio or "PDF gerado localmente.",
             },
             ensure_ascii=False,
         )

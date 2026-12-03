@@ -107,9 +107,9 @@ function gerarRelatorio(req, res) {
   var origem = req.method === "GET" ? req.query : (req.body || {});
   var modo = String(origem.modo || req.query.modo || "local").toLowerCase();
 
-  if (modo !== "local" && modo !== "slack") {
+  if (modo !== "local" && modo !== "email") {
     return res.status(400).json({
-      erro: "Modo inválido. Escolha 'local' ou 'slack'."
+      erro: "Modo inválido. Escolha 'local' ou 'email'."
     });
   }
 
@@ -117,6 +117,7 @@ function gerarRelatorio(req, res) {
   var idEmpresa = Number(origem.idEmpresa || req.query.idEmpresa);
   var horas = Number(origem.horas || req.query.horas);
   var horasValidas = Number.isInteger(horas) && horas > 0 ? horas : 24;
+  var destinatario = String(origem.destinatario || req.query.destinatario || "").trim();
 
   var scriptPath = path.resolve(__dirname, "../../scripts/relatorio_raiox.py");
   var args = [scriptPath, "--horas", String(horasValidas), "--modo", modo];
@@ -126,6 +127,9 @@ function gerarRelatorio(req, res) {
   }
   if (Number.isInteger(idEmpresa) && idEmpresa > 0) {
     args.push("--empresa-id", String(idEmpresa));
+  }
+  if (modo === "email" && destinatario) {
+    args.push("--destinatario", destinatario);
   }
 
   var pythonBin = process.env.PYTHON_BIN || "python";
@@ -171,7 +175,7 @@ function gerarRelatorio(req, res) {
     }
 
     return res.status(200).json({
-      mensagem: resultado.detalhe || "Relatório enviado para o Slack com sucesso!",
+      mensagem: resultado.detalhe || "Relatório enviado por e-mail com sucesso!",
       nomeArquivo: resultado.nomeArquivo
     });
   });

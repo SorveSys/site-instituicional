@@ -76,12 +76,14 @@
         <div class="topo-esq">
           <button id="btnMenuMobile" type="button" class="btn-menu" aria-label="Abrir menu">☰</button>
           <div>
+            <nav class="breadcrumb-raiox">
+              <a href="/overview">Overview</a>
+              <span>/</span>
+              <b>Raio-X de Conectividade</b>
+            </nav>
             <h1 class="titulo">Raio-X de Conectividade</h1>
             <p class="subtitulo">
-              Servidor: <strong id="nomeServidor">-</strong> ·
-              Tipo: <span id="tipoServidor">-</span> ·
-              IP Origem: <span id="ipServidor" class="mono">-</span> ·
-              Destino: <span id="ipDestino" class="mono">-</span>
+              Monitoramento de latência, perda de pacotes e conectividade nos servidores de pedágio
             </p>
           </div>
         </div>
@@ -558,6 +560,10 @@
         statusEl.style.display = "none";
         statusEl.textContent = "";
       }
+      const inputEmail = document.getElementById("relatorioEmail");
+      if (inputEmail && !inputEmail.value) {
+        inputEmail.value = sessionStorage.getItem("EMAIL_USUARIO") || "";
+      }
       document.getElementById("modalRelatorio")?.classList.add("aberto");
     }
 
@@ -581,17 +587,23 @@
 
     async function solicitarRelatorioPdf(modo) {
       const btnLocal = document.getElementById("btnRelatorioLocal");
-      const btnSlack = document.getElementById("btnRelatorioSlack");
+      const btnEmail = document.getElementById("btnRelatorioEmail");
       const horas = Number(document.getElementById("relatorioHoras")?.value) || 24;
       const idEmpresa = Number(sessionStorage.getItem("ID_EMPRESA")) || null;
+      const destinatario = (document.getElementById("relatorioEmail")?.value || "").trim();
+
+      if (modo === "email" && (!destinatario || !destinatario.includes("@"))) {
+        exibirStatusRelatorio("erro", "Informe um e-mail de destino válido para enviar o relatório.");
+        return;
+      }
 
       if (btnLocal) btnLocal.disabled = true;
-      if (btnSlack) btnSlack.disabled = true;
+      if (btnEmail) btnEmail.disabled = true;
 
       exibirStatusRelatorio(
         "carregando",
-        modo === "slack"
-          ? "Gerando relatório PDF em Python e enviando para o Slack..."
+        modo === "email"
+          ? "Gerando relatório PDF em Python e enviando por e-mail..."
           : "Gerando relatório PDF em Python..."
       );
 
@@ -603,7 +615,8 @@
             modo,
             horas,
             fkConfig: fkConfigAtual,
-            idEmpresa
+            idEmpresa,
+            destinatario: modo === "email" ? destinatario : null
           })
         });
 
@@ -630,13 +643,13 @@
           exibirStatusRelatorio("sucesso", "PDF gerado e baixado localmente: " + nomeArquivo);
         } else {
           const json = await resp.json();
-          exibirStatusRelatorio("sucesso", json.mensagem || "Relatório enviado para o Slack com sucesso!");
+          exibirStatusRelatorio("sucesso", json.mensagem || "Relatório enviado por e-mail com sucesso!");
         }
       } catch (erro) {
         exibirStatusRelatorio("erro", erro.message || "Falha ao gerar o relatório PDF.");
       } finally {
         if (btnLocal) btnLocal.disabled = false;
-        if (btnSlack) btnSlack.disabled = false;
+        if (btnEmail) btnEmail.disabled = false;
       }
     }
 
@@ -650,7 +663,7 @@
     setInterval(carregarDados, INTERVALO_MS);
   </script>
 
-  <!-- Modal exclusivo do Raio-X de Conectividade: escolher entre baixar localmente ou enviar via Slack -->
+  <!-- Modal exclusivo do Raio-X de Conectividade: escolher entre baixar localmente ou enviar por e-mail -->
   <div id="modalRelatorio" class="modal-overlay" onclick="fecharModalSeFundo(event)">
     <div class="modal-relatorio" role="dialog" aria-modal="true" aria-labelledby="modalRelatorioTitulo">
       <div class="modal-cabecalho">
@@ -670,16 +683,21 @@
         </select>
       </div>
 
+      <div class="modal-campo">
+        <label for="relatorioEmail">E-mail de destino (para envio por e-mail)</label>
+        <input id="relatorioEmail" type="email" placeholder="gestor@concessionaria.com.br" />
+      </div>
+
       <div class="modal-opcoes">
         <button type="button" id="btnRelatorioLocal" class="opcao-entrega" onclick="solicitarRelatorioPdf('local')">
           <strong>Baixar PDF localmente</strong>
           <span>Gera o PDF em Python e inicia o download direto no seu computador.</span>
         </button>
 
-        <button type="button" id="btnRelatorioSlack" class="opcao-entrega destaque"
-          onclick="solicitarRelatorioPdf('slack')">
-          <strong>Enviar para o Slack</strong>
-          <span>Gera o PDF em Python e envia automaticamente para o canal do Slack configurado.</span>
+        <button type="button" id="btnRelatorioEmail" class="opcao-entrega destaque"
+          onclick="solicitarRelatorioPdf('email')">
+          <strong>Enviar por E-mail</strong>
+          <span>Gera o PDF em Python e envia em anexo para o e-mail informado acima.</span>
         </button>
       </div>
 

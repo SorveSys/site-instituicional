@@ -254,6 +254,34 @@ button {
   gap: 12px;
 }
 
+.breadcrumb-raiox {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 6px;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px;
+  color: #64748b;
+}
+
+.breadcrumb-raiox a {
+  color: #475569;
+  text-decoration: none;
+}
+
+.breadcrumb-raiox a:hover {
+  color: #0f172a;
+}
+
+.breadcrumb-raiox b {
+  padding: 3px 8px;
+  border: 1px solid #fed7aa;
+  border-radius: 4px;
+  background: #fff7ed;
+  color: #c2410c;
+  font-weight: 500;
+}
+
 .titulo {
   font-family: 'Space Grotesk', sans-serif;
   font-weight: 600;
@@ -995,7 +1023,8 @@ p.vazio {
   margin-bottom: 6px;
 }
 
-.modal-campo select {
+.modal-campo select,
+.modal-campo input {
   width: 100%;
   padding: 9px 12px;
   border: 1px solid #cbd5e1;
