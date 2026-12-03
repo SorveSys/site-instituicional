@@ -1,5 +1,5 @@
-var ambiente_processo = 'producao';
-// var ambiente_processo = 'desenvolvimento';
+// var ambiente_processo = 'producao';
+var ambiente_processo = 'desenvolvimento';
 var caminho_env = ambiente_processo === 'producao' ? '.env' : '.env.dev';
 
 var path = require("path");
@@ -30,6 +30,7 @@ var alyRouter = require("./src/routes/alyRoute");
 var chamadosRouter = require("./src/routes/chamados");
 var monitoramentoRouter = require("./src/routes/monitoramento");
 var diagnosticoRouter = require("./src/routes/diagnosticos");
+var relatorioRouter = require("./src/routes/relatorios");
 var termometroRouter = require("./src/routes/termometro");
 var preditivaRouter = require("./src/routes/preditiva");
 
@@ -37,7 +38,7 @@ var preditivaRouter = require("./src/routes/preditiva");
 // MIDDLEWARES
 // ======================================================
 
-app.use(express.json());
+app.use(express.json({ limit: "12mb" }));
 app.use(express.urlencoded({ extended: false }));
 app.use(express.static(path.join(__dirname, "public")));
 
@@ -89,6 +90,7 @@ app.use("/servidores", servidoresRouter);
 app.use("/chamados", chamadosRouter);
 app.use("/monitoramento", monitoramentoRouter);
 app.use("/diagnosticos", diagnosticoRouter);
+app.use("/relatorios", relatorioRouter);
 app.use("/termometro", termometroRouter);
 app.use("/preditiva", preditivaRouter);
 

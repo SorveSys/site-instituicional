@@ -114,6 +114,11 @@
                 <span>com alerta crítico</span>
             </article>
 
+            <article class="summary-card">
+                <strong id="indicador_moderados">--</strong>
+                <span>com alerta moderado</span>
+            </article>
+
         </section>
 
         <!-- LISTA DE INCIDENTES -->
@@ -232,6 +237,7 @@
         var container = document.getElementById("lista_incidentes");
         var elTotal = document.getElementById("indicador_total_alertas");
         var elCriticos = document.getElementById("indicador_criticos");
+        var elModerados = document.getElementById("indicador_moderados");
         var elHora = document.getElementById("last-update");
 
         if (container) {
@@ -261,6 +267,9 @@
                 if (elCriticos) {
                     elCriticos.textContent = (resposta.total_criticos != null) ? resposta.total_criticos : 0;
                 }
+                if (elModerados) {
+                    elModerados.textContent = (resposta.total_moderados != null) ? resposta.total_moderados : 0;
+                }
 
                 if (!container) return;
                 container.innerHTML = "";
@@ -282,6 +291,7 @@
                 console.error("Erro ao carregar incidentes:", erro);
                 if (elTotal) elTotal.textContent = "--";
                 if (elCriticos) elCriticos.textContent = "--";
+                if (elModerados) elModerados.textContent = "--";
                 if (container) {
                     container.innerHTML = "";
                     container.appendChild(criarCardEstado(
