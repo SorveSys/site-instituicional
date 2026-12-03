@@ -300,7 +300,25 @@ button {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 14px;
+  gap: 10px;
+}
+
+.seletor-servidor {
+  padding: 9px 12px;
+  border: 1px solid var(--borda);
+  border-radius: 6px;
+  background: #fafbfc;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--texto);
+  max-width: 290px;
+  cursor: pointer;
+  outline: none;
+}
+
+.seletor-servidor:focus {
+  border-color: var(--laranja-claro);
 }
 
 .atualizacao {

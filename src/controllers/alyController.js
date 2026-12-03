@@ -6,13 +6,16 @@ async function buscarDashboard(req, res) {
   var fkConfigParam = req.query.fkConfig ? Number(req.query.fkConfig) : null;
   var idUsuario = Number(req.headers["x-usuario-id"]);
   var idUsuarioValido = Number.isSafeInteger(idUsuario) && idUsuario > 0;
+  var idEmpresaParam = Number(req.query.idEmpresa || req.headers["x-empresa-id"]);
+  var idEmpresaValido = Number.isSafeInteger(idEmpresaParam) && idEmpresaParam > 0 ? idEmpresaParam : null;
 
   try {
     var consultas = [
       alyModel.buscarConfigRedeAtiva(fkConfigParam),
-      idUsuarioValido ? alyModel.buscarOperadorPorId(idUsuario) : Promise.resolve([])
+      idUsuarioValido ? alyModel.buscarOperadorPorId(idUsuario) : Promise.resolve([]),
+      alyModel.listarConfigsRede(idEmpresaValido)
     ];
-    var [infoRows, operadorRows] = await Promise.all(consultas);
+    var [infoRows, operadorRows, servidoresRows] = await Promise.all(consultas);
 
     if (!infoRows || infoRows.length === 0) {
       return res.status(404).json({
@@ -93,7 +96,8 @@ async function buscarDashboard(req, res) {
         perda: seriePerda
       },
       registros: registros || [],
-      alertas: alertas || []
+      alertas: alertas || [],
+      servidores: servidoresRows || []
     });
   } catch (erro) {
     console.error("[alyController.buscarDashboard] Erro:", erro.sqlMessage || erro.message || erro);
@@ -115,6 +119,7 @@ function gerarRelatorio(req, res) {
 
   var fkConfig = Number(origem.fkConfig || req.query.fkConfig);
   var idEmpresa = Number(origem.idEmpresa || req.query.idEmpresa);
+  var idUsuario = Number(origem.idUsuario || req.query.idUsuario || req.headers["x-usuario-id"]);
   var horas = Number(origem.horas || req.query.horas);
   var horasValidas = Number.isInteger(horas) && horas > 0 ? horas : 24;
   var destinatario = String(origem.destinatario || req.query.destinatario || "").trim();
@@ -127,6 +132,9 @@ function gerarRelatorio(req, res) {
   }
   if (Number.isInteger(idEmpresa) && idEmpresa > 0) {
     args.push("--empresa-id", String(idEmpresa));
+  }
+  if (Number.isInteger(idUsuario) && idUsuario > 0) {
+    args.push("--usuario-id", String(idUsuario));
   }
   if (modo === "email" && destinatario) {
     args.push("--destinatario", destinatario);

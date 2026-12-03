@@ -89,6 +89,9 @@
         </div>
 
         <div class="topo-dir">
+          <select id="seletorServidor" class="seletor-servidor" aria-label="Selecionar servidor monitorado">
+            <option value="">Carregando servidores...</option>
+          </select>
           <span class="atualizacao">Atualizado: <strong id="ultimaAtualizacao">Carregando...</strong></span>
           <button id="btnRecarregar" type="button" class="btn">Atualizar</button>
           <button id="btnGerarPdf" type="button" class="btn btn-primario">Gerar Relatório PDF</button>
@@ -207,15 +210,18 @@
   <script>
     const paramsUrl = new URLSearchParams(window.location.search);
     const fkConfigQuery = paramsUrl.get("fkConfig");
-    const ENDPOINT_DASHBOARD = fkConfigQuery
-      ? `/api/aly/dashboard?fkConfig=${Number(fkConfigQuery)}`
-      : `/api/aly/dashboard`;
     const INTERVALO_MS = 5000;
 
-    let fkConfigAtual = Number(fkConfigQuery) || 4;
+    let fkConfigAtual = fkConfigQuery ? Number(fkConfigQuery) : null;
     let todosRegistros = [];
     let chartLatencia = null;
     let chartPerda = null;
+
+    function obterEndpointDashboard() {
+      return fkConfigAtual
+        ? `/api/aly/dashboard?fkConfig=${Number(fkConfigAtual)}`
+        : `/api/aly/dashboard`;
+    }
 
     // --- Menu mobile ---
     const btnMenuMobile = document.getElementById("btnMenuMobile");
@@ -345,6 +351,7 @@
         fkConfigAtual = Number(cfg.fkConfig);
       }
 
+      preencherSeletorServidores(dados.servidores || [], fkConfigAtual);
       preencherDadosOperador(dados);
 
       const nomeSrv = cfg.servidor || "-";
@@ -531,13 +538,40 @@
   `).join("");
     }
 
+    function preencherSeletorServidores(servidores, fkSelecionada) {
+      const select = document.getElementById("seletorServidor");
+      if (!select) return;
+
+      if (!Array.isArray(servidores) || !servidores.length) {
+        select.innerHTML = `<option value="${fkSelecionada || ""}">Nenhum servidor</option>`;
+        return;
+      }
+
+      const assinatura = servidores.map((s) => `${s.fk_config}:${s.ip_servidor}`).join("|");
+      if (select.dataset.assinatura !== assinatura) {
+        select.innerHTML = servidores.map((s) => {
+          const tipo = formatarTipoServidor(s.tipo_servidor);
+          const ip = s.ip_servidor ? ` (${s.ip_servidor})` : "";
+          const praca = s.nome_praca ? ` · ${s.nome_praca}` : "";
+          return `<option value="${s.fk_config}">${tipo}${ip}${praca}</option>`;
+        }).join("");
+        select.dataset.assinatura = assinatura;
+      }
+
+      if (fkSelecionada) {
+        select.value = String(fkSelecionada);
+      }
+    }
+
     async function carregarDados() {
       try {
         const headers = {};
         const idUsuario = sessionStorage.getItem("ID_USUARIO");
+        const idEmpresa = sessionStorage.getItem("ID_EMPRESA");
         if (idUsuario) headers["x-usuario-id"] = idUsuario;
+        if (idEmpresa) headers["x-empresa-id"] = idEmpresa;
 
-        const resp = await fetch(ENDPOINT_DASHBOARD, { cache: "no-store", headers });
+        const resp = await fetch(obterEndpointDashboard(), { cache: "no-store", headers });
         if (!resp.ok) {
           const corpo = await resp.json().catch(() => ({}));
           throw new Error(corpo.erro || `HTTP ${resp.status}`);
@@ -549,6 +583,15 @@
       }
     }
 
+    document.getElementById("seletorServidor")?.addEventListener("change", function (e) {
+      const novoFk = Number(e.target.value);
+      if (!novoFk) return;
+      fkConfigAtual = novoFk;
+      const url = new URL(window.location.href);
+      url.searchParams.set("fkConfig", String(novoFk));
+      window.history.replaceState({}, "", url.toString());
+      carregarDados();
+    });
     document.getElementById("campoBusca")?.addEventListener("input", renderizarTabela);
     document.getElementById("filtroStatus")?.addEventListener("change", renderizarTabela);
     document.getElementById("btnRecarregar")?.addEventListener("click", carregarDados);
@@ -590,6 +633,7 @@
       const btnEmail = document.getElementById("btnRelatorioEmail");
       const horas = Number(document.getElementById("relatorioHoras")?.value) || 24;
       const idEmpresa = Number(sessionStorage.getItem("ID_EMPRESA")) || null;
+      const idUsuario = Number(sessionStorage.getItem("ID_USUARIO")) || null;
       const destinatario = (document.getElementById("relatorioEmail")?.value || "").trim();
 
       if (modo === "email" && (!destinatario || !destinatario.includes("@"))) {
@@ -616,6 +660,7 @@
             horas,
             fkConfig: fkConfigAtual,
             idEmpresa,
+            idUsuario,
             destinatario: modo === "email" ? destinatario : null
           })
         });

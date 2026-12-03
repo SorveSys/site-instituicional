@@ -99,7 +99,21 @@ def conectar_banco():
     )
 
 
-def resolver_empresa_id(cursor, empresa_id, fk_config) -> int:
+def resolver_empresa_id(cursor, empresa_id, fk_config, usuario_id=None) -> int:
+    if usuario_id:
+        cursor.execute(
+            """
+            SELECT COALESCE(u.fk_empresa, con.fk_empresa) AS fk_empresa
+            FROM usuario u
+            LEFT JOIN concessionaria con ON con.id = u.fk_concessionaria
+            WHERE u.id = %s
+            LIMIT 1
+            """,
+            (int(usuario_id),),
+        )
+        row = cursor.fetchone()
+        if row and row["fk_empresa"]:
+            return int(row["fk_empresa"])
     if empresa_id:
         return int(empresa_id)
     if fk_config:
@@ -124,14 +138,14 @@ def resolver_empresa_id(cursor, empresa_id, fk_config) -> int:
     return int(row["id"])
 
 
-def carregar_dados_banco(empresa_id, fk_config, horas: int) -> dict:
+def carregar_dados_banco(empresa_id, fk_config, horas: int, usuario_id=None) -> dict:
     conn = conectar_banco()
     fim = datetime.now()
     inicio = fim - timedelta(hours=horas)
 
     try:
         cursor = conn.cursor(dictionary=True)
-        emp_id = resolver_empresa_id(cursor, empresa_id, fk_config)
+        emp_id = resolver_empresa_id(cursor, empresa_id, fk_config, usuario_id)
 
         cursor.execute(
             "SELECT id, nome_fantasia, cnpj, razao_social FROM empresa WHERE id = %s",
@@ -337,6 +351,8 @@ def montar_pdf(dados: dict, destino_pdf: Path) -> dict:
         rightMargin=15 * mm,
         topMargin=14 * mm,
         bottomMargin=18 * mm,
+        title="Relatório de Rede — SorveSys",
+        author="SorveSys NOC",
     )
 
     elementos = []
@@ -610,13 +626,14 @@ def main() -> None:
 
     parser = argparse.ArgumentParser(description="Gera relatorio PDF Raio-X de Conectividade.")
     parser.add_argument("--empresa-id", type=int, default=None)
+    parser.add_argument("--usuario-id", type=int, default=None)
     parser.add_argument("--fk-config", type=int, default=None)
     parser.add_argument("--horas", type=int, default=24)
     parser.add_argument("--modo", choices=["local", "email"], default="local")
     parser.add_argument("--destinatario", type=str, default=None)
     args = parser.parse_args()
 
-    dados = carregar_dados_banco(args.empresa_id, args.fk_config, args.horas)
+    dados = carregar_dados_banco(args.empresa_id, args.fk_config, args.horas, args.usuario_id)
     nome_limpo = "".join(c if c.isalnum() else "_" for c in dados["empresa"]["nome_fantasia"]).strip("_")
     timestamp = datetime.now().strftime("%Y-%m-%d_%H-%M-%S")
 
