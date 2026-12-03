@@ -129,6 +129,15 @@
                         <span>Exportar relatório</span>
                     </button>
 
+                    <button type="button" class="btn-enviar-email" id="btn_enviar_email" onclick="abrirModalEnviarEmail()" disabled>
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                            stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path>
+                            <polyline points="22,6 12,13 2,6"></polyline>
+                        </svg>
+                        <span>Enviar por e-mail</span>
+                    </button>
+
                     <a href="/dashboardMelissa" class="btn-voltar">
                         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
                             stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
@@ -207,6 +216,47 @@
                 </article>
             </section>
         </main>
+    </div>
+
+    <!-- MODAL DE ENVIO DE RELATÓRIO POR E-MAIL -->
+    <div class="modal-email-overlay" id="modal_enviar_email" role="dialog" aria-modal="true" aria-labelledby="modal_email_titulo">
+        <div class="modal-email-card">
+            <div class="modal-email-header">
+                <h2 id="modal_email_titulo">Enviar relatório por e-mail</h2>
+                <button type="button" class="modal-btn-fechar" id="btn_fechar_modal_email" onclick="fecharModalEnviarEmail()" aria-label="Fechar">&times;</button>
+            </div>
+
+            <form id="form_enviar_email" onsubmit="confirmarEnvioEmail(event)" novalidate>
+                <div class="modal-email-body">
+                    <p class="modal-email-descricao" id="modal_email_servidor_info">
+                        O relatório técnico em PDF deste servidor será enviado como anexo para o endereço informado.
+                    </p>
+
+                    <div class="modal-campo">
+                        <label for="input_email_destinatario">E-mail do destinatário</label>
+                        <input
+                            type="email"
+                            id="input_email_destinatario"
+                            name="email"
+                            placeholder="nome@empresa.com.br"
+                            autocomplete="email"
+                            required
+                        >
+                    </div>
+
+                    <div class="modal-feedback" id="modal_email_feedback" role="status" aria-live="polite"></div>
+                </div>
+
+                <div class="modal-email-footer">
+                    <button type="button" class="btn-modal-cancelar" id="btn_cancelar_modal_email" onclick="fecharModalEnviarEmail()">
+                        Cancelar
+                    </button>
+                    <button type="submit" class="btn-exportar" id="btn_confirmar_envio_email">
+                        <span>Enviar relatório</span>
+                    </button>
+                </div>
+            </form>
+        </div>
     </div>
 
     <!-- SCRIPT DE INTERAÇÃO E CARREGAMENTO DE DADOS -->
@@ -409,10 +459,12 @@
             var urlParams = new URLSearchParams(window.location.search);
             var idServidor = urlParams.get("servidor") || urlParams.get("id") || "SRV-TR01";
             var btnExportar = document.getElementById("btn_exportar_relatorio");
+            var btnEnviarEmail = document.getElementById("btn_enviar_email");
             var cardDiag = document.getElementById("card_diagnostico");
 
             window.dadosDiagnosticoAtual = null;
             if (btnExportar) btnExportar.disabled = true;
+            if (btnEnviarEmail) btnEnviarEmail.disabled = true;
             if (cardDiag) cardDiag.classList.add("card-neutro");
 
             document.getElementById("crumb_servidor").textContent = idServidor;
@@ -433,18 +485,169 @@
                     }
                     window.dadosDiagnosticoAtual = resposta;
                     if (btnExportar) btnExportar.disabled = false;
+                    if (btnEnviarEmail) btnEnviarEmail.disabled = false;
                     renderizarDiagnostico(resposta);
                 })
                 .catch(function (erro) {
                     console.error("Erro ao obter diagnóstico do servidor:", erro);
                     window.dadosDiagnosticoAtual = null;
                     if (btnExportar) btnExportar.disabled = true;
+                    if (btnEnviarEmail) btnEnviarEmail.disabled = true;
                     if (cardDiag) cardDiag.classList.add("card-neutro");
                     document.getElementById("srv_nome").textContent = idServidor;
                     document.getElementById("diag_titulo").textContent = "Diagnóstico indisponível";
                     document.getElementById("diag_descricao").textContent = erro.message || "Não foi possível carregar o diagnóstico do servidor no momento.";
                 });
         }
+
+        var REGEX_EMAIL_FRONTEND = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+        var enviandoRelatorioEmail = false;
+
+        function definirFeedbackModalEmail(tipo, mensagem) {
+            var el = document.getElementById("modal_email_feedback");
+            if (!el) return;
+            el.className = "modal-feedback";
+            if (!mensagem) {
+                el.textContent = "";
+                return;
+            }
+            el.textContent = mensagem;
+            el.classList.add("visivel", "estado-" + tipo);
+        }
+
+        function atualizarEstadoEnvioModal(emAndamento) {
+            enviandoRelatorioEmail = emAndamento;
+            var input = document.getElementById("input_email_destinatario");
+            var btnConfirmar = document.getElementById("btn_confirmar_envio_email");
+            var btnCancelar = document.getElementById("btn_cancelar_modal_email");
+            var btnFechar = document.getElementById("btn_fechar_modal_email");
+
+            if (input) input.disabled = emAndamento;
+            if (btnCancelar) btnCancelar.disabled = emAndamento;
+            if (btnFechar) btnFechar.disabled = emAndamento;
+            if (btnConfirmar) {
+                btnConfirmar.disabled = emAndamento;
+                btnConfirmar.innerHTML = emAndamento
+                    ? "<span>Enviando...</span>"
+                    : "<span>Enviar relatório</span>";
+            }
+        }
+
+        function abrirModalEnviarEmail() {
+            var dados = window.dadosDiagnosticoAtual;
+            if (!dados || !dados.servidor) {
+                alert("Aguarde o carregamento completo dos dados do servidor para enviar o relatório.");
+                return;
+            }
+
+            var modal = document.getElementById("modal_enviar_email");
+            var info = document.getElementById("modal_email_servidor_info");
+            var input = document.getElementById("input_email_destinatario");
+
+            if (info) {
+                info.textContent = "O relatório técnico em PDF do servidor " + (dados.servidor.nome || "") + " será gerado com os dados reais e enviado em anexo.";
+            }
+
+            definirFeedbackModalEmail("", "");
+            atualizarEstadoEnvioModal(false);
+
+            if (modal) {
+                modal.classList.add("aberto");
+            }
+            if (input) {
+                setTimeout(function () { input.focus(); }, 50);
+            }
+        }
+
+        function fecharModalEnviarEmail() {
+            if (enviandoRelatorioEmail) return;
+            var modal = document.getElementById("modal_enviar_email");
+            if (modal) {
+                modal.classList.remove("aberto");
+            }
+            definirFeedbackModalEmail("", "");
+        }
+
+        function confirmarEnvioEmail(event) {
+            event.preventDefault();
+            if (enviandoRelatorioEmail) return;
+
+            var dados = window.dadosDiagnosticoAtual;
+            if (!dados || !dados.servidor) {
+                definirFeedbackModalEmail("erro", "Os dados reais do servidor não estão disponíveis para gerar o relatório.");
+                return;
+            }
+
+            var input = document.getElementById("input_email_destinatario");
+            var email = input ? input.value.trim() : "";
+
+            if (!email || !REGEX_EMAIL_FRONTEND.test(email)) {
+                definirFeedbackModalEmail("erro", "Informe um endereço de e-mail válido (ex.: operador@empresa.com.br).");
+                if (input) input.focus();
+                return;
+            }
+
+            if (typeof window.gerarRelatorioPDFBase64 !== "function") {
+                definirFeedbackModalEmail("erro", "O módulo de geração de PDF não está carregado. Recarregue a página e tente novamente.");
+                return;
+            }
+
+            atualizarEstadoEnvioModal(true);
+            definirFeedbackModalEmail("carregando", "Gerando o relatório PDF e enviando por e-mail...");
+
+            setTimeout(function () {
+                var pdfGerado;
+                try {
+                    pdfGerado = window.gerarRelatorioPDFBase64(dados);
+                } catch (erroPdf) {
+                    atualizarEstadoEnvioModal(false);
+                    definirFeedbackModalEmail("erro", erroPdf.message || "Erro ao gerar o PDF do relatório.");
+                    return;
+                }
+
+                fetch("/relatorios/enviar-email", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({
+                        email: email,
+                        idServidor: dados.servidor.id || dados.servidor.nome,
+                        nomeArquivo: pdfGerado.nomeArquivo,
+                        pdfBase64: pdfGerado.pdfBase64
+                    })
+                })
+                    .then(function (res) {
+                        return res.json().catch(function () { return {}; }).then(function (body) {
+                            if (!res.ok || !body.sucesso) {
+                                throw new Error(body.mensagem || body.erro || ("Falha ao enviar o e-mail (Status " + res.status + ")."));
+                            }
+                            return body;
+                        });
+                    })
+                    .then(function (resposta) {
+                        atualizarEstadoEnvioModal(false);
+                        definirFeedbackModalEmail("sucesso", resposta.mensagem || ("Relatório enviado com sucesso para " + email + "."));
+                        if (input) input.value = "";
+                    })
+                    .catch(function (erroEnvio) {
+                        console.error("Erro ao enviar relatório por e-mail:", erroEnvio);
+                        atualizarEstadoEnvioModal(false);
+                        definirFeedbackModalEmail("erro", erroEnvio.message || "Não foi possível enviar o relatório por e-mail.");
+                    });
+            }, 60);
+        }
+
+        window.addEventListener("keydown", function (event) {
+            if (event.key === "Escape") {
+                fecharModalEnviarEmail();
+            }
+        });
+
+        window.addEventListener("click", function (event) {
+            var modal = document.getElementById("modal_enviar_email");
+            if (modal && event.target === modal) {
+                fecharModalEnviarEmail();
+            }
+        });
 
         // Informações da sessão do usuário
         window.addEventListener("DOMContentLoaded", function () {
