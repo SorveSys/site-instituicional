@@ -28,6 +28,14 @@ npm i
 ``` 
 _O comando acima irá instalar as bibliotecas necessárias para o funcionamento do projeto. As bibliotecas a serem instaladas estão listadas no arquivo **package.json** então é muito importante que este não seja alterado. Será criada uma nova pasta/diretório chamado **node_modules** quando o comando for finalizado, que é onde as bibliotecas estão localizadas. Não altere a pasta/diretório._
 
+Para gerar relatórios PDF, instale também as dependências Python:
+
+```
+python -m pip install -r scripts/requirements.txt
+```
+
+
+
 ```
 npm start
 ``` 

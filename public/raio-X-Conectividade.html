@@ -5,7 +5,8 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>SorveSys NOC — Monitoramento de Rede</title>
-  <link rel="stylesheet" href="../css/aly.css" />
+  <link rel="stylesheet" href="./css/aly.css" />
+  <link rel="stylesheet" href="../public/css/overview.css">
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 </head>
 
@@ -659,7 +660,8 @@
           <span>Gera o PDF em Python e inicia o download direto no seu computador.</span>
         </button>
 
-        <button type="button" id="btnRelatorioSlack" class="opcao-entrega destaque" onclick="solicitarRelatorioPdf('slack')">
+        <button type="button" id="btnRelatorioSlack" class="opcao-entrega destaque"
+          onclick="solicitarRelatorioPdf('slack')">
           <strong>Enviar para o Slack</strong>
           <span>Gera o PDF em Python e envia automaticamente para o canal do Slack configurado.</span>
         </button>
