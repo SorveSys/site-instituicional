@@ -61,9 +61,11 @@ function buscarOperadorPorId(idUsuario) {
   var instrucaoSql = `
         SELECT
             u.nome AS nome_usuario,
+            p.tipo AS perfil,
             e.nome_fantasia,
             e.razao_social
         FROM usuario AS u
+        LEFT JOIN perfil AS p ON u.fk_tipo_usuario = p.id
         LEFT JOIN concessionaria AS con ON u.fk_concessionaria = con.id
         LEFT JOIN empresa AS e ON COALESCE(u.fk_empresa, con.fk_empresa) = e.id
         WHERE u.id = ?
@@ -73,6 +75,18 @@ function buscarOperadorPorId(idUsuario) {
 }
 
 function buscarRegistros(fkConfig) {
+  var condCritico = `
+    (r.fk_metrica = 9 AND r.valor >= 50)
+    OR (r.fk_metrica = 6 AND r.valor > 20)
+    OR (r.fk_metrica = 7 AND r.valor = 0)
+    OR (r.fk_metrica = 8 AND r.valor >= 3)
+  `;
+  var condModerado = `
+    (r.fk_metrica = 9 AND r.valor > 0 AND r.valor < 50)
+    OR (r.fk_metrica = 6 AND r.valor > 5 AND r.valor <= 20)
+    OR (r.fk_metrica = 8 AND r.valor >= 2 AND r.valor < 3)
+  `;
+
   var instrucaoSql = `
         SELECT
             r.id,
@@ -82,15 +96,17 @@ function buscarRegistros(fkConfig) {
             r.valor,
             DATE_FORMAT(r.dt_hora, '%d/%m/%Y %H:%i:%s') AS dt_hora,
             CASE
-                WHEN r.fk_metrica = 9 AND r.valor >= 50 THEN 1
-                WHEN r.fk_metrica NOT IN (7, 8, 9) AND r.valor > 20 THEN 1
-                WHEN r.fk_metrica = 7 AND r.valor = 0 THEN 1
-                WHEN r.fk_metrica = 8 AND r.valor >= 3 THEN 1
+                WHEN ${condCritico} THEN 1
                 ELSE 0
-            END AS critico
+            END AS critico,
+            CASE
+                WHEN ${condCritico} THEN 'Critico'
+                ELSE 'Moderado'
+            END AS estado
         FROM registro_monitoramento r
         LEFT JOIN metrica m ON m.id = r.fk_metrica
         WHERE r.fk_config = ${Number(fkConfig)}
+          AND ((${condCritico}) OR (${condModerado}))
         ORDER BY r.dt_hora DESC, r.id DESC
         LIMIT 50;
     `;
@@ -120,12 +136,15 @@ function buscarAlertas(fkConfig) {
             a.descricao,
             a.status,
             a.fk_registro,
+            s.tipo AS tipo_servidor,
+            con.nome_praca AS praca,
             CONCAT('Servidor #', s.id, ' (', s.tipo, ')') AS servidor,
             DATE_FORMAT(r.dt_hora, '%d/%m/%Y %H:%i:%s') AS dt_hora
         FROM alerta a
         INNER JOIN registro_monitoramento r ON r.id = a.fk_registro
         INNER JOIN config cfg ON cfg.id = r.fk_config
         INNER JOIN servidor s ON s.id = cfg.fk_servidor
+        INNER JOIN concessionaria con ON con.id = s.fk_concessionaria
         WHERE cfg.id = ${Number(fkConfig)}
         ORDER BY a.id DESC
         LIMIT 20;

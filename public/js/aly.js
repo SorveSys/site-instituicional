@@ -2,8 +2,8 @@ function preencherDadosOperador(dados) {
     var operador = dados && dados.operador ? dados.operador : {};
     var nome = operador.nomeUsuario || sessionStorage.getItem("NOME_USUARIO");
     var nomeLimpo = String(nome || "").replace(/#/g, "").trim();
-    var perfil = sessionStorage.getItem("PERFIL_USUARIO");
-    var empresa = operador.empresa || operador.razaoSocial || sessionStorage.getItem("EMPRESA_USUARIO");
+    var perfil = operador.perfil || sessionStorage.getItem("PERFIL_USUARIO") || sessionStorage.getItem("TIPO_USUARIO");
+    var empresa = operador.empresa || operador.razaoSocial || sessionStorage.getItem("EMPRESA_USUARIO") || sessionStorage.getItem("NOME_EMPRESA");
     var praca = sessionStorage.getItem("NOME_PRACA");
 
     var elNome = document.getElementById("nomeUsuarioOperador")
@@ -27,12 +27,10 @@ function preencherDadosOperador(dados) {
 
     var detalhe = empresa || praca || "";
     if (elDetalhe) {
-        if (elDetalhe.id === "subtituloUsuarioOperador") {
-            elDetalhe.textContent = "Operador NOC · " + (detalhe || perfil || "-");
-        } else if (perfil || detalhe) {
-            elDetalhe.textContent = perfil
-                ? (detalhe ? perfil + " • " + detalhe : perfil)
-                : detalhe;
+        if (perfil && detalhe) {
+            elDetalhe.textContent = perfil + " • " + detalhe;
+        } else {
+            elDetalhe.textContent = perfil || detalhe || "-";
         }
     }
 }

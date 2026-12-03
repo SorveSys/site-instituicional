@@ -4,9 +4,14 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>SorveSys NOC — Monitoramento de Rede</title>
-  <link rel="stylesheet" href="./css/aly.css" />
-  <link rel="stylesheet" href="../public/css/overview.css">
+  <title>SorveSys | Raio-X Conectividade</title>
+  <link rel="icon" href="/assets/LOGO_SORVESYS.png" />
+  <link rel="stylesheet" href="/css/aly.css" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap"
+    rel="stylesheet" />
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 </head>
 
@@ -16,85 +21,52 @@
   <div class="layout">
     <aside class="sidebar" id="sidebar">
       <div class="sidebar-topo">
-        <a href="/overview" class="marca-noc">
-          <div class="marca-icone" aria-hidden="true">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"
-              stroke-linejoin="round">
-              <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon>
-            </svg>
-          </div>
-          <div class="marca-textos">
-            <div class="marca-titulo-linha">
-              <span class="marca-nome">SorveSys</span>
-              <span class="marca-selo">NOC</span>
-            </div>
-            <span class="marca-subtitulo">Monitoramento Rodoviário</span>
-          </div>
+        <a href="/overview" class="sidebar-logo" title="SorveSys - Overview">
+          <img src="/assets/icons/login/Logo-SorveSys-Fundo-Escuro.svg"
+            alt="SorveSys – Monitoramento de Sistemas Rodoviários" />
         </a>
       </div>
 
-      <div class="menu-secao">PRINCIPAL</div>
+      <nav class="sidebar-nav">
+        <span class="nav-secao">Principal</span>
 
-      <nav class="menu">
-        <a href="../overview.html" class="item-menu">
-          <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <rect x="3" y="3" width="7" height="7" rx="1.5"></rect>
-            <rect x="14" y="3" width="7" height="7" rx="1.5"></rect>
-            <rect x="3" y="14" width="7" height="7" rx="1.5"></rect>
-            <rect x="14" y="14" width="7" height="7" rx="1.5"></rect>
-          </svg>
-          <span class="item-texto">Overview</span>
-          <span class="item-badge" id="badgeOverview">1</span>
+        <a href="/overview" class="nav-item">
+          <img src="/assets/icons/overview/ICON-GRID.svg" class="ico" alt="" />
+          <span>Overview</span>
+          <em id="badgeOverview">1</em>
         </a>
 
-        <a href="raio-X-Conectividade.html" class="item-menu ativo">
-          <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <rect x="3" y="4" width="18" height="6" rx="2"></rect>
-            <rect x="3" y="14" width="18" height="6" rx="2"></rect>
-            <circle cx="7" cy="7" r="1"></circle>
-            <circle cx="7" cy="17" r="1"></circle>
-          </svg>
-          <span class="item-texto">Raio-X-Conectividade</span>
+        <a href="/raio-X-Conectividade.html" class="nav-item ativo">
+          <img src="/assets/icons/overview/ICON-SERVIDORES.svg" class="ico" alt="" />
+          <span>Raio-X Conectividade</span>
         </a>
 
-        <a href="dashboard-termometro.html" class="item-menu">
-          <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <rect x="3" y="4" width="18" height="6" rx="2"></rect>
-            <rect x="3" y="14" width="18" height="6" rx="2"></rect>
-            <circle cx="7" cy="7" r="1"></circle>
-            <circle cx="7" cy="17" r="1"></circle>
-          </svg>
-          <span class="item-texto">Termômetro de Estresse</span>
+        <a href="/dashboard-termometro" class="nav-item">
+          <img src="/assets/icons/overview/ICON-SERVIDORES.svg" class="ico" alt="" />
+          <span>Monitoramento Danilo</span>
         </a>
 
-        <a href="dashboardMelissa.html" class="item-menu">
-          <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <rect x="3" y="4" width="18" height="6" rx="2"></rect>
-            <rect x="3" y="14" width="18" height="6" rx="2"></rect>
-            <circle cx="7" cy="7" r="1"></circle>
-            <circle cx="7" cy="17" r="1"></circle>
-          </svg>
-          <span class="item-texto">Diagnóstico de Servidores</span>
+        <a href="/dashboardMelissa" class="nav-item">
+          <img src="/assets/icons/overview/ICON-SERVIDORES.svg" class="ico" alt="" />
+          <span>Diagnóstico de Servidores</span>
         </a>
 
-        <a href="analise-preditiva.html" class="item-menu">
-          <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <rect x="3" y="4" width="18" height="6" rx="2"></rect>
-            <rect x="3" y="14" width="18" height="6" rx="2"></rect>
-            <circle cx="7" cy="7" r="1"></circle>
-            <circle cx="7" cy="17" r="1"></circle>
-          </svg>
-          <span class="item-texto">Analise Preditiva</span>
+        <a href="/analise-preditiva" class="nav-item">
+          <img src="/assets/icons/overview/ICON-TRENDING.svg" class="ico" alt="" />
+          <span>Análise Preditiva</span>
         </a>
       </nav>
 
       <div class="sidebar-rodape">
-        <div class="usuario-card">
-          <div class="usuario-avatar" id="avatarUsuario">--</div>
-          <div class="usuario-info">
+        <div class="operador">
+          <div class="operador-avatar" id="avatarUsuario">--</div>
+          <div class="operador-info">
             <strong id="nomeUsuarioOperador">Carregando usuário...</strong>
             <small id="subtituloUsuarioOperador">Carregando empresa...</small>
           </div>
+          <button type="button" class="btn-sair" onclick="sair()" aria-label="Sair">
+            <img src="/assets/icons/overview/ICON-LOGOUT.svg" class="ico" alt="" />
+          </button>
         </div>
       </div>
     </aside>
@@ -121,42 +93,43 @@
         </div>
       </header>
 
-      <!-- 3 KPIs principais -->
+      <!-- 3 KPIs principais (padrão Overview) -->
       <section class="kpis">
-        <article class="kpi-card">
+        <article class="kpi kpi-ok">
           <div class="kpi-topo">
-            <span>Conectividade</span>
-            <span id="kpiEstadoRede" class="badge">-</span>
+            <span class="kpi-titulo">Conectividade</span>
+            <div class="kpi-icone"><img src="/assets/icons/overview/ICON-ESCUDO.svg" class="ico" alt="" /></div>
           </div>
-          <div id="kpiConectividade" class="kpi-valor mono">0%</div>
-          <div class="barra">
-            <div id="barraConectividade" class="barra-preenchimento"></div>
-          </div>
-          <small>Servidor: <span id="kpiDescServidor">-</span></small>
+          <div class="kpi-numero"><strong id="kpiConectividade">0%</strong><span id="kpiEstadoRede">-</span></div>
+          <p class="kpi-desc">Servidor: <span id="kpiDescServidor">-</span></p>
+          <div class="kpi-barra"><i id="barraConectividade"></i></div>
         </article>
 
-        <article class="kpi-card">
+        <article class="kpi kpi-alerta">
           <div class="kpi-topo">
-            <span>Latência (ms)</span>
-            <span id="badgeMediaLatencia" class="badge">Média: 0.0 ms</span>
+            <span class="kpi-titulo">Latência (ms)</span>
+            <div class="kpi-icone"><img src="/assets/icons/overview/ICON-ALERTA.svg" class="ico" alt="" /></div>
           </div>
-          <div id="kpiLatencia" class="kpi-valor mono">0.0</div>
-          <div class="barra">
-            <div id="barraLatencia" class="barra-preenchimento"></div>
-          </div>
-          <small>Limite crítico: &gt; 20 ms</small>
+          <div class="kpi-numero"><strong id="kpiLatencia">0.0</strong><span id="badgeMediaLatencia">Média: 0.0 ms</span></div>
+          <p class="kpi-desc"><img src="/assets/icons/overview/ICON-TRENDING.svg" class="ico mini" alt="" /> Limite crítico: &gt; 20 ms</p>
+          <div class="kpi-barra"><i id="barraLatencia"></i></div>
         </article>
 
-        <article class="kpi-card">
+        <article class="kpi kpi-critico">
           <div class="kpi-topo">
-            <span>Perda de Pacotes (%)</span>
-            <span id="badgePerdaMax" class="badge">Máx: -%</span>
+            <span class="kpi-titulo">Perda de Pacotes (%)</span>
+            <div class="kpi-icone"><img src="/assets/icons/overview/ICON-OFFLINE.svg" class="ico" alt="" /></div>
           </div>
-          <div id="kpiPerda" class="kpi-valor mono">-</div>
-          <div class="barra">
-            <div id="barraPerda" class="barra-preenchimento"></div>
-          </div>
-          <small>Limite crítico: &ge; 50%</small>
+          <div class="kpi-numero"><strong id="kpiPerda">-</strong><span id="badgePerdaMax">Máx: -%</span></div>
+          <p class="kpi-desc">
+            <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="#dc2626" stroke-width="2"
+              stroke-linecap="round">
+              <circle cx="12" cy="12" r="10" />
+              <path d="M12 8v4M12 16h.01" />
+            </svg>
+            Limite crítico: &ge; 50%
+          </p>
+          <div class="kpi-barra"><i id="barraPerda"></i></div>
         </article>
       </section>
 
@@ -189,10 +162,10 @@
           <div class="card-cabecalho">
             <h2>Registros de Monitoramento (<span id="qtdRegistros">0</span>)</h2>
             <div class="filtros">
-              <input id="campoBusca" type="search" placeholder="Buscar por ID, valor ou data..." />
+              <input id="campoBusca" type="search" placeholder="Buscar por métrica, valor ou data..." />
               <select id="filtroStatus">
-                <option value="todos">Todos</option>
-                <option value="ok">Normal</option>
+                <option value="todos">Todos (Moderado e Crítico)</option>
+                <option value="moderado">Moderado</option>
                 <option value="critico">Crítico</option>
               </select>
             </div>
@@ -202,8 +175,7 @@
             <table>
               <thead>
                 <tr>
-                  <th>ID</th>
-                  <th>Config</th>
+                  <th>Métrica</th>
                   <th>Valor</th>
                   <th>Estado</th>
                   <th>Data / Hora</th>
@@ -211,7 +183,7 @@
               </thead>
               <tbody id="corpoTabelaRegistros">
                 <tr>
-                  <td colspan="5" class="vazio">Carregando registros...</td>
+                  <td colspan="4" class="vazio">Carregando registros...</td>
                 </tr>
               </tbody>
             </table>
@@ -358,7 +330,7 @@
 
       const tbody = document.getElementById("corpoTabelaRegistros");
       if (tbody && !todosRegistros.length) {
-        tbody.innerHTML = `<tr><td colspan="5" class="vazio">Erro ao buscar dados do banco (${mensagem}).</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="4" class="vazio">Erro ao buscar dados do banco (${mensagem}).</td></tr>`;
       }
     }
 
@@ -437,6 +409,33 @@
       return `${val.toFixed(2)} ms`;
     }
 
+    function obterEstadoRegistro(r) {
+      if (r.estado) {
+        const est = String(r.estado).toLowerCase();
+        if (est === "critico") return "critico";
+        if (est === "moderado") return "moderado";
+        return "normal";
+      }
+      const m = Number(r.fk_metrica);
+      const val = Number(r.valor);
+      if (Number(r.critico)) return "critico";
+      if ((m === 9 && val >= 50) || (m === 6 && val > 20) || (m === 7 && val === 0) || (m === 8 && val >= 3)) {
+        return "critico";
+      }
+      if ((m === 9 && val > 0 && val < 50) || (m === 6 && val > 5 && val <= 20) || (m === 8 && val >= 2 && val < 3)) {
+        return "moderado";
+      }
+      return "normal";
+    }
+
+    function formatarTipoServidor(tipo) {
+      const chave = String(tipo || "").toLowerCase();
+      if (chave === "transito") return "Trânsito";
+      if (chave === "pagamento") return "Pagamento";
+      if (chave === "auditoria") return "Auditoria";
+      return tipo || "-";
+    }
+
     function renderizarTabela() {
       const tbody = document.getElementById("corpoTabelaRegistros");
       if (!tbody) return;
@@ -445,37 +444,50 @@
       const status = document.getElementById("filtroStatus")?.value || "todos";
 
       const filtrados = todosRegistros.filter((r) => {
-        const ehCritico = Boolean(Number(r.critico));
-        if (status === "ok" && ehCritico) return false;
-        if (status === "critico" && !ehCritico) return false;
+        const estado = obterEstadoRegistro(r);
+        if (estado === "normal") return false;
+        if (status === "moderado" && estado !== "moderado") return false;
+        if (status === "critico" && estado !== "critico") return false;
         if (!termo) return true;
-        return `${r.id} ${r.fk_config} ${r.metrica || ""} ${r.valor} ${r.dt_hora}`.toLowerCase().includes(termo);
+        return `${nomeMetrica(r)} ${r.valor} ${r.dt_hora}`.toLowerCase().includes(termo);
       });
 
       const qtdEl = document.getElementById("qtdRegistros");
       if (qtdEl) qtdEl.textContent = String(filtrados.length);
 
       if (!filtrados.length) {
-        tbody.innerHTML = `<tr><td colspan="5" class="vazio">Nenhum registro encontrado.</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="4" class="vazio">Nenhum registro moderado ou crítico encontrado.</td></tr>`;
         return;
       }
 
       tbody.innerHTML = filtrados.map((r) => {
-        const ehCritico = Boolean(Number(r.critico));
+        const estado = obterEstadoRegistro(r);
+        const ehCritico = estado === "critico";
+        const classeValor = ehCritico ? "uso-critico" : "uso-moderado";
+        const classeStatus = ehCritico ? "critico" : "moderado";
+        const textoStatus = ehCritico ? "Crítico" : "Moderado";
         return `
       <tr>
-        <td class="mono">#${r.id}</td>
-        <td class="mono">${r.fk_config}</td>
-        <td class="${ehCritico ? "uso-critico" : "uso-ok"} mono">${formatarValor(r)}</td>
+        <td>${nomeMetrica(r)}</td>
+        <td class="${classeValor} mono">${formatarValor(r)}</td>
         <td>
-          <span class="status ${ehCritico ? "critico" : "ok"}">
-            <i></i>${ehCritico ? "Crítico" : "Normal"}
+          <span class="status ${classeStatus}">
+            <i></i>${textoStatus}
           </span>
         </td>
         <td class="mono">${r.dt_hora}</td>
       </tr>
     `;
       }).join("");
+    }
+
+    function nomeMetrica(r) {
+      const m = Number(r.fk_metrica);
+      if (m === 6) return "Latência";
+      if (m === 7) return "Conectividade";
+      if (m === 8) return "Status da Rede";
+      if (m === 9) return "Perda de Pacotes";
+      return r.metrica || "-";
     }
 
     function renderizarAlertas(alertas) {
@@ -488,14 +500,14 @@
       if (!alertas.length) {
         lista.innerHTML = `
       <div class="alerta-item">
-        <div class="alerta-icone">ALT</div>
+        <div class="alerta-icone"><img src="/assets/icons/overview/ICON-ALERTA.svg" class="ico" alt="Alerta" /></div>
         <div class="alerta-corpo">
           <div class="alerta-linha">
             <strong>Sem alertas recentes</strong>
             <span class="selo">Aguardando</span>
           </div>
           <p>Nenhum evento crítico registrado neste ciclo.</p>
-          <small class="mono">Tabela alerta · fk_registro</small>
+          <small class="mono">Monitoramento contínuo de rede</small>
         </div>
       </div>
     `;
@@ -504,15 +516,14 @@
 
       lista.innerHTML = alertas.map((a) => `
     <div class="alerta-item">
-      <div class="alerta-icone">ALT</div>
+      <div class="alerta-icone"><img src="/assets/icons/overview/ICON-ALERTA.svg" class="ico" alt="Alerta" /></div>
       <div class="alerta-corpo">
         <div class="alerta-linha">
-          <strong>${a.servidor || "-"}</strong>
+          <strong>${formatarTipoServidor(a.tipo_servidor)} · ${a.praca || "-"}</strong>
           <span class="selo">${a.categoria || "Critico"}</span>
-          <span class="mono">fk_registro #${a.fk_registro}</span>
         </div>
         <p>${a.descricao}</p>
-        <small class="mono">${a.dt_hora} · Registro #${a.id}</small>
+        <small class="mono">${a.dt_hora}</small>
       </div>
     </div>
   `).join("");
@@ -627,6 +638,11 @@
         if (btnLocal) btnLocal.disabled = false;
         if (btnSlack) btnSlack.disabled = false;
       }
+    }
+
+    function sair() {
+      try { sessionStorage.clear(); } catch (e) { }
+      window.location = "/login";
     }
 
     preencherDadosOperador();

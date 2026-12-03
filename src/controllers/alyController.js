@@ -76,6 +76,7 @@ async function buscarDashboard(req, res) {
       },
       operador: {
         nomeUsuario: nomeOperador,
+        perfil: operador.perfil || null,
         empresa: razaoSocial,
         razaoSocial: razaoSocial
       },

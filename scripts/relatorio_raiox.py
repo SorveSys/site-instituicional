@@ -20,12 +20,16 @@ matplotlib.use("Agg")
 import matplotlib.dates as mdates
 import matplotlib.pyplot as plt
 import mysql.connector
-from dotenv import load_dotenv
 from reportlab.lib import colors
 from reportlab.lib.pagesizes import A4
 from reportlab.lib.styles import ParagraphStyle, getSampleStyleSheet
 from reportlab.lib.units import mm
 from reportlab.platypus import Image, Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle
+
+try:
+    from dotenv import load_dotenv
+except ImportError:
+    load_dotenv = None
 
 
 SLA_META_PCT = 99.5
@@ -43,8 +47,20 @@ def carregar_env_projeto() -> None:
     raiz = Path(__file__).resolve().parent.parent
     for nome in (".env", ".env.dev"):
         caminho = raiz / nome
-        if caminho.exists():
+        if not caminho.exists():
+            continue
+        if load_dotenv is not None:
             load_dotenv(caminho, override=False)
+        else:
+            for linha in caminho.read_text(encoding="utf-8", errors="ignore").splitlines():
+                linha = linha.strip()
+                if not linha or linha.startswith("#") or "=" not in linha:
+                    continue
+                chave, valor = linha.split("=", 1)
+                chave = chave.strip()
+                valor = valor.strip().strip('"').strip("'")
+                if chave and chave not in os.environ:
+                    os.environ[chave] = valor
 
 
 def formatar_cnpj(cnpj: str) -> str:
