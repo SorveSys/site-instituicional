@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+
+<head>
+    <meta charset="UTF-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Histórico Sazonal | SorveSys</title>
+
+    <link rel="icon" href="./assets/LOGO_SORVESYS.png">
+    <link rel="stylesheet" href="./css/gerenciamento.css">
+    <link rel="stylesheet" href="./css/historico-sazonal.css">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap"
+        rel="stylesheet">
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+    <script src="./js/gerenciamento-comum.js"></script>
+</head>
+
+<body>
+    <!-- ==================== HEADER / NAVBAR SUPERIOR ==================== -->
+    <header class="topbar">
+        <div class="topbar-brand">
+            <a href="dashboard-executiva.html" title="SorveSys - Overview Executivo">
+                <img src="./assets/icons/login/Logo-SorveSys-Fundo-Escuro.svg"
+                    alt="SorveSys – Monitoramento de Sistemas Rodoviários">
+            </a>
+        </div>
+
+        <nav class="topbar-nav" aria-label="Navegação Principal">
+            <a href="dashboard-executiva.html" class="nav-link ativo" aria-current="page">Overview</a>
+            <a href="concessionarias.html" class="nav-link">Concessionárias</a>
+            <a href="usuarios.html" class="nav-link">Usuários</a>
+            <a href="servidores.html" class="nav-link">Servidores</a>
+        </nav>
+
+        <div class="topbar-user">
+            <div class="user-pill">
+                <span id="nome_usuario_header">Carregando...</span>
+                <div class="user-avatar" id="avatar_usuario_header" title="Perfil do Usuário">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor">
+                        <path
+                            d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z" />
+                    </svg>
+                </div>
+            </div>
+            <button type="button" class="btn-logout-topbar" onclick="sairSistema()" title="Sair da conta">Sair</button>
+        </div>
+    </header>
+
+    <!-- ==================== CONTEÚDO PRINCIPAL ==================== -->
+    <main class="container sazonal-container">
+
+        <!-- Cabeçalho exclusivo para impressão/PDF -->
+        <div class="print-header">
+            <div>
+                <strong id="print_titulo">SorveSys — Histórico Sazonal de Alertas e Saturação</strong>
+                <p id="print_subtitulo">Consolidado por praça de pedágio</p>
+            </div>
+            <span id="print_data_emissao" class="mono"></span>
+        </div>
+
+        <!-- Barra Superior de Contexto e Filtros -->
+        <section class="sazonal-topbar-card">
+            <div class="sazonal-title-group">
+                <a href="dashboard-executiva.html" class="btn-voltar" title="Voltar para Overview Executivo">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
+                        stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M19 12H5M12 19l-7-7 7-7" />
+                    </svg>
+                    Voltar
+                </a>
+                <span class="sazonal-divider" aria-hidden="true"></span>
+                <h1 class="sazonal-title">Histórico Sazonal</h1>
+                <span class="sazonal-praca-badge" id="badge_praca_local">Carregando praça...</span>
+            </div>
+
+            <div class="sazonal-actions">
+                <div class="periodo-switch" role="group" aria-label="Filtrar período em meses">
+                    <button type="button" class="periodo-btn" data-meses="3" onclick="selecionarPeriodo(3)">3M</button>
+                    <button type="button" class="periodo-btn" data-meses="6" onclick="selecionarPeriodo(6)">6M</button>
+                    <button type="button" class="periodo-btn ativo" data-meses="12"
+                        onclick="selecionarPeriodo(12)">12M</button>
+                </div>
+
+                <div class="export-dropdown" id="export_dropdown">
+                    <button type="button" class="btn-primary-action" id="btn_exportar_menu"
+                        onclick="alternarMenuExportacao(event)" aria-expanded="false">
+                        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor"
+                            stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M12 3v12m0 0-4-4m4 4 4-4M4 20h16" />
+                        </svg>
+                        Exportar PDF/CSV
+                    </button>
+                    <div class="export-menu" id="export_menu" role="menu">
+                        <button type="button" class="export-option" onclick="exportarCsv()">
+                            <strong>Exportar CSV (Planilha)</strong>
+                            <small>KPIs + série mensal + comportamento dos servidores</small>
+                        </button>
+                        <button type="button" class="export-option" onclick="exportarPdf()">
+                            <strong>Exportar PDF (Relatório)</strong>
+                            <small>Layout executivo formatado para impressão</small>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Alerta de feedback / erro de conexão -->
+        <div class="sazonal-feedback" id="sazonal_feedback" style="display: none;"></div>
+
+        <!-- ==================== 4 KPIS SAZONAIS ==================== -->
+        <section class="sazonal-kpis" aria-label="Indicadores Sazonais">
+            <!-- KPI 1: Total de Alertas -->
+            <article class="sazonal-kpi">
+                <div class="sazonal-kpi-topo">
+                    <span class="sazonal-kpi-label">Total de Alertas</span>
+                    <span class="kpi-pill-sla" id="kpi_sla_badge">--% SLA</span>
+                </div>
+                <div class="sazonal-kpi-valor-row">
+                    <strong id="kpi_total_alertas">0</strong>
+                    <span class="kpi-unidade">acumulados</span>
+                </div>
+                <div class="sazonal-kpi-rodape">
+                    <span class="txt-mod"><b id="kpi_total_moderados">0</b> moderados</span>
+                    <span class="txt-crit"><b id="kpi_total_criticos">0</b> críticos</span>
+                </div>
+            </article>
+
+            <!-- KPI 2: Saturação do Período -->
+            <article class="sazonal-kpi">
+                <div class="sazonal-kpi-topo">
+                    <span class="sazonal-kpi-label" id="kpi_saturacao_titulo">Saturação Anual</span>
+                    <span class="kpi-pill-neutro" id="kpi_periodo_badge">12 Meses</span>
+                </div>
+                <div class="sazonal-kpi-valor-row">
+                    <strong id="kpi_saturacao_horas">0</strong>
+                    <span class="kpi-unidade">horas</span>
+                </div>
+                <div class="sazonal-kpi-rodape">
+                    <span class="txt-muted" id="kpi_saturacao_sub">Consolidado anual em pórticos</span>
+                </div>
+            </article>
+
+            <!-- KPI 3: Mês Mais Crítico -->
+            <article class="sazonal-kpi kpi-destaque-critico" id="card_mes_critico">
+                <div class="sazonal-kpi-topo">
+                    <span class="sazonal-kpi-label kpi-label-critico">
+                        <i class="dot-critico"></i> Mês Mais Crítico
+                    </span>
+                    <span class="kpi-pill-delta-critico" id="kpi_mes_critico_delta">--</span>
+                </div>
+                <div class="sazonal-kpi-valor-row">
+                    <strong class="txt-crit-strong" id="kpi_mes_critico_total">0</strong>
+                    <span class="kpi-unidade">Alertas em</span>
+                    <span class="kpi-mes-nome" id="kpi_mes_critico_nome">--</span>
+                </div>
+                <div class="sazonal-kpi-rodape rodape-split">
+                    <span class="txt-crit">
+                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                            stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px">
+                            <circle cx="12" cy="12" r="10" />
+                            <line x1="12" y1="8" x2="12" y2="12" />
+                            <line x1="12" y1="16" x2="12.01" y2="16" />
+                        </svg>
+                        <b id="kpi_mes_critico_crit">0</b> Críticos
+                    </span>
+                    <span class="txt-muted-strong"><b id="kpi_mes_critico_mod">0</b> Moderados</span>
+                </div>
+            </article>
+
+            <!-- KPI 4: Servidor Crítico -->
+            <article class="sazonal-kpi kpi-destaque-critico" id="card_servidor_critico">
+                <div class="sazonal-kpi-topo">
+                    <span class="sazonal-kpi-label">Servidor Crítico</span>
+                    <span class="kpi-badge-status critico" id="kpi_srv_critico_status">--</span>
+                </div>
+                <div class="sazonal-kpi-valor-row">
+                    <strong class="txt-srv-codigo" id="kpi_srv_critico_nome">--</strong>
+                </div>
+                <div class="sazonal-kpi-rodape">
+                    <span class="txt-muted" id="kpi_srv_critico_sub">Aguardando dados...</span>
+                </div>
+            </article>
+        </section>
+
+        <!-- ==================== GRÁFICO: DISTRIBUIÇÃO MENSAL DE ALERTAS ==================== -->
+        <section class="sazonal-card sazonal-chart-card" aria-label="Distribuição Mensal de Alertas">
+            <div class="sazonal-card-header">
+                <div class="sazonal-card-title-wrap">
+                    <h2>Distribuição Mensal de Alertas</h2>
+                    <span class="chart-hint">Clique em um mês para inspecionar os detalhes abaixo</span>
+                </div>
+
+                <div class="chart-legend-custom">
+                    <span class="legend-item"><i class="leg-dot mod"></i> Moderado</span>
+                    <span class="legend-item"><i class="leg-dot crit"></i> Crítico</span>
+                    <span class="legend-item"><i class="leg-dash media"></i> <span id="leg_media_txt">Média (0)</span></span>
+                    <span class="legend-item"><i class="leg-dash limiar"></i> <span id="leg_limiar_txt">Limiar (0)</span></span>
+                </div>
+            </div>
+
+            <div class="sazonal-chart-wrap">
+                <canvas id="grafico_distribuicao_mensal"></canvas>
+            </div>
+
+            <!-- Faixa de Detalhes do Mês Selecionado -->
+            <div class="mes-detalhe-strip" id="mes_detalhe_strip">
+                <div class="mes-detalhe-esq">
+                    <span class="mes-sigla-pill" id="det_mes_sigla">--</span>
+                    <strong class="mes-detalhe-titulo" id="det_mes_titulo">Selecione um mês no gráfico</strong>
+                    <span class="mes-detalhe-sep" aria-hidden="true">|</span>
+                    <span class="mes-detalhe-stat txt-mod">• <b id="det_mes_mod">0</b> Moderados</span>
+                    <span class="mes-detalhe-stat txt-crit">• <b id="det_mes_crit">0</b> Críticos</span>
+                    <span class="mes-detalhe-stat txt-muted" id="det_mes_horas">0h saturação</span>
+                    <span class="mes-detalhe-comp" id="det_mes_comp" style="display: none;"></span>
+                </div>
+
+                <div class="mes-detalhe-dir">
+                    <span class="gargalo-label">Gargalo:</span>
+                    <span class="gargalo-chip" id="det_mes_gargalo">--</span>
+                    <span class="delta-chip neutro" id="det_mes_variacao">--</span>
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================== TABELA: COMPORTAMENTO HISTÓRICO DOS SERVIDORES ==================== -->
+        <section class="sazonal-card sazonal-table-card" aria-label="Comportamento Histórico dos Servidores">
+            <div class="sazonal-table-header">
+                <div class="sazonal-table-title-row">
+                    <h2>Comportamento Histórico dos Servidores</h2>
+                    <span class="card-sub-pill" id="tbl_badge_consolidado">Consolidado 12 Meses</span>
+                </div>
+                <span class="tbl-meta-info">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                        stroke-linecap="round" stroke-linejoin="round">
+                        <circle cx="12" cy="12" r="10" />
+                        <polyline points="12 6 12 12 16 14" />
+                    </svg>
+                    <span id="tbl_metricas_label">Métricas Acumuladas nos 12 Meses</span>
+                </span>
+            </div>
+
+            <div class="sazonal-table-wrap">
+                <table class="sazonal-table">
+                    <thead>
+                        <tr>
+                            <th>SERVIDOR</th>
+                            <th>TEMPO ACIMA DO LIMITE</th>
+                            <th>MESES CRÍTICOS (&gt;20% MÉDIA)</th>
+                            <th>ALERTAS TOTAIS</th>
+                            <th>DISTRIBUIÇÃO DE ALERTAS</th>
+                            <th class="col-status">STATUS HISTÓRICO</th>
+                        </tr>
+                    </thead>
+                    <tbody id="corpo_tabela_servidores">
+                        <tr>
+                            <td colspan="6" class="tabela-vazia">Carregando comportamento histórico dos servidores...</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- Rodapé discreto -->
+        <footer class="sazonal-footer">
+            <span id="footer_noc_info">SorveSys NOC · Monitoramento</span>
+            <span class="footer-status-op" id="footer_status_op">
+                <i class="op-dot"></i>
+                <span id="footer_status_txt">Verificando operação dos pórticos...</span>
+            </span>
+        </footer>
+
+    </main>
+
+    <script src="./js/historico-sazonal.js"></script>
+</body>
+
+</html>

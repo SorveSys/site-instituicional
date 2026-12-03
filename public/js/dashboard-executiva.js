@@ -135,11 +135,15 @@ function montarCelulaJira(p) {
     return '<span class="jira-link">#' + chaveFmt + "</span>";
 }
 
-function abrirPainelPraca(idConcessionaria, nomePraca) {
+function verHistoricoPraca(idConcessionaria, nomePraca) {
     var params = new URLSearchParams();
     params.set("idConcessionaria", String(idConcessionaria));
     if (nomePraca) params.set("praca", nomePraca);
-    window.location.href = "/overview?" + params.toString();
+    window.location.href = "/historico-sazonal?" + params.toString();
+}
+
+function abrirPainelPraca(idConcessionaria, nomePraca) {
+    verHistoricoPraca(idConcessionaria, nomePraca);
 }
 
 /* ==================== RENDERIZAÇÃO DOS KPIS ==================== */
@@ -382,7 +386,7 @@ function renderizarTopPracas(topPracas) {
             '<td><span class="status-pill ' + escaparHtml(p.status) + '">' + escaparHtml(p.status_label) + "</span></td>" +
             '<td><span class="alertas-count">' + escaparHtml(alertasTexto) + "</span></td>" +
             "<td>" + montarCelulaJira(p) + "</td>" +
-            '<td class="col-acoes"><button type="button" class="btn-abrir-painel" onclick="abrirPainelPraca(' + p.id + ", '" + escaparHtml(p.nome_praca).replace(/'/g, "\\'") + "')\">Abrir Painel</button></td>" +
+            '<td class="col-acoes"><button type="button" class="btn-abrir-painel" onclick="verHistoricoPraca(' + p.id + ", '" + escaparHtml(p.nome_praca).replace(/'/g, "\\'") + "')\">Ver Histórico</button></td>" +
             "</tr>"
         );
     }).join("");
@@ -486,7 +490,7 @@ function renderizarTabelaRankingCompleto() {
             '<td><span class="alertas-count">' + p.alertas_ativos + '</span> <small style="color:var(--text-muted)">(' + p.alertas_criticos + "C / " + p.alertas_moderados + "M)</small></td>" +
             '<td><span class="mono">' + formatarPctPtBr(p.disponibilidade_pct, 1) + "</span></td>" +
             "<td>" + montarCelulaJira(p) + "</td>" +
-            '<td class="col-acoes"><button type="button" class="btn-abrir-painel" onclick="abrirPainelPraca(' + p.id + ", '" + escaparHtml(p.nome_praca).replace(/'/g, "\\'") + "')\">Abrir Painel</button></td>" +
+            '<td class="col-acoes"><button type="button" class="btn-abrir-painel" onclick="verHistoricoPraca(' + p.id + ", '" + escaparHtml(p.nome_praca).replace(/'/g, "\\'") + "')\">Ver Histórico</button></td>" +
             "</tr>"
         );
     }).join("");
