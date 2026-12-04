@@ -294,7 +294,98 @@ function enviarRelatorioExecutivoPorEmail(req, res) {
         });
 }
 
+function enviarRelatorioHistoricoSazonalPorEmail(req, res) {
+    var body = req.body || {};
+    var formato = String(body.formato || "").trim().toLowerCase();
+    var nomeArquivoInformado = body.nomeArquivo;
+    var contexto = body.contexto && typeof body.contexto === "object" ? body.contexto : {};
+    var ctx = req.usuarioContexto || {};
+
+    // 1. Validação do destinatário fixo do grupo configurado no ambiente
+    var destinatarioGrupo = emailService.obterDestinatarioGrupo();
+    if (!destinatarioGrupo || destinatarioGrupo.length > 254 || !REGEX_EMAIL.test(destinatarioGrupo)) {
+        return res.status(500).json({
+            sucesso: false,
+            mensagem: "E-mail de destino do grupo não configurado. Defina EMAIL_DESTINATARIO_GRUPO no arquivo .env/.env.dev."
+        });
+    }
+
+    // 2. Validação do formato e conteúdo do relatório (PDF ou CSV)
+    var conteudoBuffer = null;
+    var contentType = "";
+    var nomeArquivo = "";
+    var formatoLabel = "";
+
+    if (formato === "pdf") {
+        var validacaoPdf = validarPdfBase64(body.pdfBase64);
+        if (!validacaoPdf.valido) {
+            return res.status(400).json({
+                sucesso: false,
+                mensagem: validacaoPdf.mensagem
+            });
+        }
+        conteudoBuffer = validacaoPdf.buffer;
+        contentType = "application/pdf";
+        nomeArquivo = sanitizarNomeArquivoComExtensao(nomeArquivoInformado, ".pdf", "sorvesys-historico-sazonal");
+        formatoLabel = "PDF";
+    } else if (formato === "csv") {
+        var validacaoCsv = validarCsvConteudo(body.csvConteudo);
+        if (!validacaoCsv.valido) {
+            return res.status(400).json({
+                sucesso: false,
+                mensagem: validacaoCsv.mensagem
+            });
+        }
+        conteudoBuffer = validacaoCsv.buffer;
+        contentType = "text/csv; charset=utf-8";
+        nomeArquivo = sanitizarNomeArquivoComExtensao(nomeArquivoInformado, ".csv", "sorvesys-historico-sazonal");
+        formatoLabel = "CSV";
+    } else {
+        return res.status(400).json({
+            sucesso: false,
+            mensagem: "Formato de relatório inválido. Utilize 'pdf' ou 'csv'."
+        });
+    }
+
+    var dadosGestor = {
+        nome: normalizarTextoUtf8(ctx.nome) || "Gestor",
+        email: ctx.email || "Não informado",
+        empresa: normalizarTextoUtf8(ctx.nome_fantasia || ctx.razao_social) || "Não informada"
+    };
+
+    return Promise.resolve()
+        .then(function () {
+            return emailService.enviarRelatorioHistoricoSazonal({
+                destinatario: destinatarioGrupo,
+                formato: formatoLabel,
+                nomeArquivo: nomeArquivo,
+                conteudoBuffer: conteudoBuffer,
+                contentType: contentType,
+                gestor: dadosGestor,
+                contexto: contexto
+            });
+        })
+        .then(function (infoEnvio) {
+            return res.status(200).json({
+                sucesso: true,
+                mensagem: "Cópia do relatório " + formatoLabel + " enviada para " + destinatarioGrupo + ".",
+                destinatario: destinatarioGrupo,
+                arquivo: nomeArquivo,
+                messageId: infoEnvio && infoEnvio.messageId ? infoEnvio.messageId : null
+            });
+        })
+        .catch(function (erro) {
+            console.error("Erro ao enviar relatório de histórico sazonal por e-mail:", erro);
+            var status = erro && erro.statusCode ? erro.statusCode : 500;
+            return res.status(status).json({
+                sucesso: false,
+                mensagem: erro && erro.message ? erro.message : "Não foi possível enviar o relatório de histórico sazonal por e-mail."
+            });
+        });
+}
+
 module.exports = {
     enviarRelatorioPorEmail,
-    enviarRelatorioExecutivoPorEmail
+    enviarRelatorioExecutivoPorEmail,
+    enviarRelatorioHistoricoSazonalPorEmail
 };

@@ -1,9 +1,13 @@
 var idConcessionariaAtual = null;
 var periodoMesesAtual = 12;
 var dadosHistoricoAtual = null;
+var sessaoAtual = null;
 var chartDistribuicaoMensal = null;
 var indiceMesSelecionado = 0;
 var indiceMesPico = 0;
+var exportandoRelatorio = false;
+var timerFeedback = null;
+var feedbackFixoRelatorio = false;
 
 var COR_MODERADO = "#FF8A1E";
 var COR_CRITICO = "#DC2626";
@@ -166,17 +170,49 @@ function formatarKmPtBr(km) {
     return "Km " + Number(km).toFixed(1).replace(".", ",").replace(",0", "");
 }
 
-function exibirFeedback(mensagem, tipo) {
+function exibirFeedback(mensagem, tipo, opcoes) {
     var box = document.getElementById("sazonal_feedback");
     if (!box) return;
+
+    var cfg = opcoes || {};
+
+    if (timerFeedback) {
+        clearTimeout(timerFeedback);
+        timerFeedback = null;
+    }
+
     if (!mensagem) {
+        if (!cfg.forcar && feedbackFixoRelatorio) {
+            return;
+        }
+        feedbackFixoRelatorio = false;
         box.style.display = "none";
-        box.textContent = "";
+        box.innerHTML = "";
         return;
     }
-    box.className = "sazonal-feedback" + (tipo === "erro" ? " erro" : "");
-    box.textContent = mensagem;
-    box.style.display = "block";
+
+    feedbackFixoRelatorio = Boolean(cfg.persistirNoRefresh);
+
+    var classeTipo = "";
+    if (tipo === "erro" || tipo === "sucesso" || tipo === "info" || tipo === "aviso") {
+        classeTipo = " " + tipo;
+    }
+
+    box.className = "sazonal-feedback" + classeTipo;
+    box.innerHTML =
+        "<span>" + escaparHtml(mensagem) + "</span>" +
+        '<button type="button" class="sazonal-feedback-close" onclick="fecharFeedback()" aria-label="Fechar aviso">&times;</button>';
+    box.style.display = "flex";
+
+    if (cfg.autoFecharMs && cfg.autoFecharMs > 0) {
+        timerFeedback = setTimeout(function () {
+            fecharFeedback();
+        }, cfg.autoFecharMs);
+    }
+}
+
+function fecharFeedback() {
+    exibirFeedback("", null, { forcar: true });
 }
 
 function atualizarDataImpressao() {
@@ -584,98 +620,167 @@ function alternarMenuExportacao(event) {
     if (btn) btn.setAttribute("aria-expanded", String(aberto));
 }
 
+function definirEstadoExportacao(emAndamento, textoBotao) {
+    exportandoRelatorio = emAndamento;
+    var btn = document.getElementById("btn_exportar_menu");
+    if (!btn) return;
+
+    if (!btn.dataset.htmlOriginal) {
+        btn.dataset.htmlOriginal = btn.innerHTML;
+    }
+
+    btn.disabled = emAndamento;
+    if (emAndamento) {
+        btn.innerHTML =
+            '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">' +
+                '<path d="M12 3v12m0 0-4-4m4 4 4-4M4 20h16" />' +
+            "</svg>" +
+            escaparHtml(textoBotao || "Exportando...");
+    } else if (btn.dataset.htmlOriginal) {
+        btn.innerHTML = btn.dataset.htmlOriginal;
+    }
+}
+
+function montarContextoEmailSazonal() {
+    var d = dadosHistoricoAtual || {};
+    var c = d.concessionaria || {};
+    var k = d.kpis || {};
+    var mc = k.mesMaisCritico;
+    var srv = k.servidorCritico;
+
+    return {
+        nomePraca: c.nome_praca || "",
+        rodovia: c.rodovia || "",
+        km: c.km,
+        periodoMeses: d.periodoMeses || periodoMesesAtual,
+        totalAlertas: k.totalAlertas || 0,
+        moderados: k.moderados || 0,
+        criticos: k.criticos || 0,
+        slaPct: k.slaPct,
+        saturacaoHoras: k.saturacaoHoras || 0,
+        mesMaisCritico: mc && mc.total > 0 ? (mc.nome_completo + " (" + mc.total + " alertas)") : "Nenhum",
+        servidorCritico: srv ? (srv.codigo + " (" + (srv.status_label || "-") + ")") : "Nenhum"
+    };
+}
+
+function enviarCopiaRelatorioEmail(formato, payloadArquivo) {
+    var formatoLabel = String(formato || "").toUpperCase();
+
+    exibirFeedback(
+        "Relatório " + formatoLabel + " baixado com sucesso! Enviando cópia automaticamente para o e-mail do grupo...",
+        "info",
+        { persistirNoRefresh: true }
+    );
+
+    var corpo = {
+        formato: String(formato || "").toLowerCase(),
+        nomeArquivo: payloadArquivo.nomeArquivo,
+        contexto: montarContextoEmailSazonal()
+    };
+
+    if (corpo.formato === "pdf") {
+        corpo.pdfBase64 = payloadArquivo.pdfBase64;
+    } else {
+        corpo.csvConteudo = payloadArquivo.csvConteudo;
+    }
+
+    return apiGerenciamento("/relatorios/historico-sazonal/enviar-email", {
+        method: "POST",
+        body: JSON.stringify(corpo)
+    })
+        .then(function (resposta) {
+            var destino = resposta && resposta.destinatario ? " (" + resposta.destinatario + ")" : "";
+            exibirFeedback(
+                "Relatório " + formatoLabel + " baixado localmente e cópia enviada para o e-mail do grupo" + destino + ".",
+                "sucesso",
+                { persistirNoRefresh: true, autoFecharMs: 12000 }
+            );
+        })
+        .catch(function (erroEnvio) {
+            console.error("Erro ao enviar cópia do relatório sazonal por e-mail:", erroEnvio);
+            exibirFeedback(
+                "Relatório " + formatoLabel + " baixado localmente, mas não foi possível enviar a cópia por e-mail: " +
+                (erroEnvio && erroEnvio.message ? erroEnvio.message : "verifique a configuração SMTP."),
+                "aviso",
+                { persistirNoRefresh: true }
+            );
+        });
+}
+
 function exportarCsv() {
     var dropdown = document.getElementById("export_dropdown");
     if (dropdown) dropdown.classList.remove("aberto");
 
+    if (exportandoRelatorio) return;
+
     if (!dadosHistoricoAtual) {
-        alert("Aguarde o carregamento do histórico antes de exportar.");
+        exibirFeedback("Aguarde o carregamento do histórico antes de exportar.", "aviso", { persistirNoRefresh: true });
         return;
     }
 
-    var d = dadosHistoricoAtual;
-    var c = d.concessionaria || {};
-    var k = d.kpis || {};
-    var serie = d.serieMensal || [];
-    var servidores = d.servidores || [];
+    if (!window.HistoricoSazonalRelatorio || typeof window.HistoricoSazonalRelatorio.baixarCsv !== "function") {
+        exibirFeedback("Módulo de exportação indisponível. Recarregue a página e tente novamente.", "erro", { persistirNoRefresh: true });
+        return;
+    }
 
-    var linhas = [
-        "HISTORICO SAZONAL SORVESYS",
-        "Praca;Rodovia;Km;Cidade;UF;Periodo_Meses;Total_Alertas;Moderados;Criticos;SLA(%);Saturacao_Total_Horas;Media_Mensal;Limiar_Mensal",
-        [
-            c.nome_praca || "",
-            c.rodovia || "",
-            c.km !== null && c.km !== undefined ? String(c.km).replace(".", ",") : "",
-            c.cidade || "",
-            c.uf || "",
-            d.periodoMeses || periodoMesesAtual,
-            k.totalAlertas || 0,
-            k.moderados || 0,
-            k.criticos || 0,
-            String(k.slaPct || 0).replace(".", ","),
-            k.saturacaoHoras || 0,
-            k.mediaMensal || 0,
-            k.limiarMensal || 0
-        ].join(";"),
-        "",
-        "DISTRIBUICAO MENSAL DE ALERTAS",
-        "Mes;Ano;Total_Alertas;Moderados;Criticos;Horas_Saturacao;Variacao_Media(%);Gargalo;Status",
-    ];
+    definirEstadoExportacao(true, "Gerando CSV...");
 
-    serie.forEach(function (m) {
-        linhas.push([
-            m.nome_completo,
-            m.ano,
-            m.total,
-            m.moderados,
-            m.criticos,
-            m.horas_saturacao,
-            String(m.variacao_media_pct || 0).replace(".", ","),
-            m.gargalo ? m.gargalo.codigo : "-",
-            m.status_label
-        ].join(";"));
-    });
-
-    linhas.push("");
-    linhas.push("COMPORTAMENTO HISTORICO DOS SERVIDORES");
-    linhas.push("Servidor;Tipo;IP;Gargalo;Horas_Saturacao;Meses_Criticos_Qtd;Meses_Criticos_Lista;Alertas_Totais;Moderados;Criticos;Status_Historico");
-
-    servidores.forEach(function (s) {
-        linhas.push([
-            s.codigo,
-            s.tipo_label,
-            s.ip,
-            s.is_gargalo ? "Sim" : "Nao",
-            s.horas_saturacao,
-            s.meses_criticos_qtd,
-            (s.meses_criticos_lista || []).join(", ") || "-",
-            s.alertas_totais,
-            s.moderados,
-            s.criticos,
-            s.status_label
-        ].join(";"));
-    });
-
-    var blob = new Blob(["\uFEFF" + linhas.join("\n")], { type: "text/csv;charset=utf-8;" });
-    var url = URL.createObjectURL(blob);
-    var link = document.createElement("a");
-    var agora = new Date();
-    var carimbo = agora.getFullYear() + pad2(agora.getMonth() + 1) + pad2(agora.getDate()) +
-        "-" + pad2(agora.getHours()) + pad2(agora.getMinutes());
-
-    link.href = url;
-    link.download = "sorvesys-historico-sazonal-praca-" + idConcessionariaAtual + "-" + carimbo + ".csv";
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-    URL.revokeObjectURL(url);
+    Promise.resolve()
+        .then(function () {
+            var resultadoCsv = window.HistoricoSazonalRelatorio.baixarCsv(
+                dadosHistoricoAtual,
+                idConcessionariaAtual,
+                periodoMesesAtual
+            );
+            definirEstadoExportacao(true, "Enviando e-mail...");
+            return enviarCopiaRelatorioEmail("csv", resultadoCsv);
+        })
+        .catch(function (erro) {
+            console.error("Erro ao exportar CSV do histórico sazonal:", erro);
+            exibirFeedback("Erro ao exportar CSV: " + (erro.message || "tente novamente."), "erro", { persistirNoRefresh: true });
+        })
+        .finally(function () {
+            definirEstadoExportacao(false);
+        });
 }
 
 function exportarPdf() {
     var dropdown = document.getElementById("export_dropdown");
     if (dropdown) dropdown.classList.remove("aberto");
+
+    if (exportandoRelatorio) return;
+
+    if (!dadosHistoricoAtual) {
+        exibirFeedback("Aguarde o carregamento do histórico antes de exportar.", "aviso", { persistirNoRefresh: true });
+        return;
+    }
+
+    if (!window.HistoricoSazonalRelatorio || typeof window.HistoricoSazonalRelatorio.baixarPdf !== "function") {
+        exibirFeedback("Módulo de geração de PDF indisponível. Recarregue a página e tente novamente.", "erro", { persistirNoRefresh: true });
+        return;
+    }
+
     atualizarDataImpressao();
-    window.print();
+    definirEstadoExportacao(true, "Gerando PDF...");
+
+    Promise.resolve()
+        .then(function () {
+            var resultadoPdf = window.HistoricoSazonalRelatorio.baixarPdf(
+                dadosHistoricoAtual,
+                idConcessionariaAtual,
+                periodoMesesAtual,
+                sessaoAtual
+            );
+            definirEstadoExportacao(true, "Enviando e-mail...");
+            return enviarCopiaRelatorioEmail("pdf", resultadoPdf);
+        })
+        .catch(function (erro) {
+            console.error("Erro ao exportar PDF do histórico sazonal:", erro);
+            exibirFeedback("Erro ao exportar PDF: " + (erro.message || "tente novamente."), "erro", { persistirNoRefresh: true });
+        })
+        .finally(function () {
+            definirEstadoExportacao(false);
+        });
 }
 
 document.addEventListener("click", function () {
@@ -687,6 +792,7 @@ document.addEventListener("click", function () {
 (function iniciarHistoricoSazonal() {
     var sessao = exigirSessaoGestor();
     if (!sessao) return;
+    sessaoAtual = sessao;
 
     var params = new URLSearchParams(window.location.search);
     var idUrl = params.get("idConcessionaria");

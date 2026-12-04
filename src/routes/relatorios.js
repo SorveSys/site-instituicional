@@ -16,4 +16,13 @@ router.post(
     }
 );
 
+router.post(
+    "/historico-sazonal/enviar-email",
+    escopoUsuario.exigirUsuarioAutenticado,
+    escopoUsuario.exigirGestor,
+    function (req, res) {
+        relatorioController.enviarRelatorioHistoricoSazonalPorEmail(req, res);
+    }
+);
+
 module.exports = router;
