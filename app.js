@@ -59,6 +59,7 @@ var paginas = {
     "/overview": "overview.html",
     "/overview-gestor": "dashboard-executiva.html",
     "/dashboard-executiva": "dashboard-executiva.html",
+    "/historico-sazonal": "historico-sazonal.html",
     "/dashboard": "dashboard.html",
     "/dashboardMelissa": "dashboardMelissa.html",
     "/diagnostico": "diagnostico.html",
