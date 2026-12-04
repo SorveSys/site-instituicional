@@ -18,8 +18,11 @@
         rel="stylesheet">
 
     <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+    <script src="./js/jspdf.umd.min.js"></script>
+    <script src="./js/jspdf.plugin.autotable.min.js"></script>
     <script src="./js/sessao.js"></script>
     <script src="./js/gerenciamento-comum.js"></script>
+    <script src="./js/executivaRelatorio.js"></script>
 </head>
 
 <body>
@@ -97,13 +100,23 @@
                         Exportar PDF/CSV
                     </button>
                     <div class="export-menu" id="export_menu" role="menu">
+                        <div class="export-email-notice" role="note">
+                            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/>
+                                <polyline points="22,6 12,13 2,6"/>
+                            </svg>
+                            <span>
+                                <strong>Cópia automática por e-mail</strong>
+                                Ao baixar qualquer relatório, uma cópia também será enviada para o e-mail do grupo.
+                            </span>
+                        </div>
                         <button type="button" class="export-option" onclick="exportarCsv()">
                             <strong>Exportar CSV (Planilha)</strong>
-                            <small>KPIs + ranking completo de praças</small>
+                            <small>Baixa localmente e envia cópia por e-mail</small>
                         </button>
                         <button type="button" class="export-option" onclick="exportarPdf()">
                             <strong>Exportar PDF (Relatório)</strong>
-                            <small>Layout executivo formatado para impressão</small>
+                            <small>Baixa PDF executivo e envia cópia por e-mail</small>
                         </button>
                     </div>
                 </div>
