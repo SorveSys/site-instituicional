@@ -1,6 +1,26 @@
+var fs = require("fs");
 var path = require("path");
 var execFile = require("child_process").execFile;
 var alyModel = require("../models/alyModel");
+
+function obterCaminhoScriptRelatorio() {
+  var caminhos = [
+    path.resolve(__dirname, "../../../CODIGOS_CAPTURAS/codigos_Alicia/relatorio_raiox.py"),
+    path.resolve(__dirname, "../../scripts/relatorio_raiox.py")
+  ];
+
+  if (process.env.PYTHON_SCRIPT_RAIOX) {
+    caminhos.unshift(process.env.PYTHON_SCRIPT_RAIOX);
+  }
+
+  for (var i = 0; i < caminhos.length; i++) {
+    if (fs.existsSync(caminhos[i])) {
+      return caminhos[i];
+    }
+  }
+
+  return caminhos[0];
+}
 
 async function buscarDashboard(req, res) {
   var fkConfigParam = req.query.fkConfig ? Number(req.query.fkConfig) : null;
@@ -124,7 +144,7 @@ function gerarRelatorio(req, res) {
   var horasValidas = Number.isInteger(horas) && horas > 0 ? horas : 24;
   var destinatario = String(origem.destinatario || req.query.destinatario || "").trim();
 
-  var scriptPath = path.resolve(__dirname, "../../scripts/relatorio_raiox.py");
+  var scriptPath = obterCaminhoScriptRelatorio();
   var args = [scriptPath, "--horas", String(horasValidas), "--modo", modo];
 
   if (Number.isInteger(fkConfig) && fkConfig > 0) {

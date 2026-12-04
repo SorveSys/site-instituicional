@@ -108,7 +108,7 @@ function buscarRegistros(fkConfig) {
         WHERE r.fk_config = ${Number(fkConfig)}
           AND ((${condCritico}) OR (${condModerado}))
         ORDER BY r.dt_hora DESC, r.id DESC
-        LIMIT 50;
+        LIMIT 15;
     `;
   return database.executar(instrucaoSql);
 }
@@ -147,7 +147,7 @@ function buscarAlertas(fkConfig) {
         INNER JOIN concessionaria con ON con.id = s.fk_concessionaria
         WHERE cfg.id = ${Number(fkConfig)}
         ORDER BY a.id DESC
-        LIMIT 20;
+        LIMIT 8;
     `;
   return database.executar(instrucaoSql);
 }

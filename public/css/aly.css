@@ -762,14 +762,89 @@ p.vazio {
 }
 
 /* --- Alertas --- */
+.alertas-topo {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 16px;
+  padding: 14px 16px 12px;
+  border-bottom: 1px solid var(--borda);
+  flex-shrink: 0;
+}
+
+.alertas-topo h2 {
+  font-family: 'Space Grotesk', sans-serif;
+  font-weight: 600;
+  font-size: 16.5px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.alertas-topo p {
+  margin-top: 4px;
+  font-size: 12.5px;
+  color: var(--suave);
+}
+
+.contador {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px;
+  font-weight: 600;
+  padding: 3px 9px;
+  border-radius: 99px;
+  color: #334155;
+  background: #f1f5f9;
+}
+
+.contador.amarelo {
+  background: var(--ambar-claro);
+  color: #b45309;
+}
+
+.alertas-links {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  font-size: 12.5px;
+  padding-top: 4px;
+  flex-shrink: 0;
+}
+
+.alertas-links button {
+  background: none;
+  border: none;
+  color: var(--suave);
+  font-size: 12.5px;
+}
+
+.alertas-links button:hover {
+  color: var(--texto);
+}
+
+.alertas-links a {
+  color: #ea6c00;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.alerta-item.lido {
+  opacity: 0.55;
+}
+
 .lista-alertas {
   display: flex;
   flex-direction: column;
   flex: 1;
   min-height: 0;
+  max-height: 306px;
   overflow-y: auto;
   scrollbar-width: thin;
   scrollbar-color: #cbd5e1 transparent;
+}
+
+.lista-alertas.expandida {
+  max-height: none;
 }
 
 .tabela-wrapper::-webkit-scrollbar,
@@ -803,13 +878,25 @@ p.vazio {
   background: var(--vermelho-claro);
   border: 1px solid #fecaca;
   color: var(--vermelho);
-  font-family: 'JetBrains Mono', monospace;
-  font-size: 11px;
-  font-weight: 700;
   display: flex;
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
+}
+
+.alerta-icone.critico {
+  background: var(--vermelho-claro);
+  border-color: #fecaca;
+}
+
+.alerta-icone.atencao {
+  background: var(--ambar-claro);
+  border-color: #fde68a;
+}
+
+.alerta-icone.resolvido {
+  background: var(--verde-claro);
+  border-color: #a7f3d0;
 }
 
 .alerta-corpo {
@@ -839,6 +926,21 @@ p.vazio {
   border-radius: 99px;
   background: var(--vermelho-claro);
   color: #b91c1c;
+}
+
+.selo.critico {
+  background: var(--vermelho-claro);
+  color: #b91c1c;
+}
+
+.selo.atencao {
+  background: var(--ambar-claro);
+  color: #b45309;
+}
+
+.selo.resolvido {
+  background: var(--verde-claro);
+  color: #047857;
 }
 
 .alerta-corpo p {
