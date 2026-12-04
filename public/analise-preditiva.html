@@ -16,7 +16,9 @@
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+    <link
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap"
+        rel="stylesheet">
 
     <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
 </head>
@@ -26,78 +28,68 @@
 
         <aside class="sidebar" id="sidebar">
 
-    <div class="sidebar-topo">
-        <a href="/overview"
-           class="sidebar-logo"
-           title="SorveSys - Overview">
+            <div class="sidebar-topo">
+                <a href="/overview" class="sidebar-logo" title="SorveSys - Overview">
 
-            <img src="/assets/icons/login/Logo-SorveSys-Fundo-Escuro.svg"
-                 alt="SorveSys – Monitoramento de Sistemas Rodoviários">
+                    <img src="/assets/icons/login/Logo-SorveSys-Fundo-Escuro.svg"
+                        alt="SorveSys – Monitoramento de Sistemas Rodoviários">
 
-        </a>
-    </div>
-
-    <nav class="sidebar-nav">
-        <span class="nav-secao">Principal</span>
-
-        <a href="/overview" class="nav-item">
-            <img src="/assets/icons/overview/ICON-GRID.svg"
-                 class="ico" alt="">
-            <span>Overview</span>
-            <em id="nav_total">--</em>
-        </a>
-
-        <a href="#" class="nav-item">
-            <img src="/assets/icons/overview/ICON-SERVIDORES.svg"
-                 class="ico" alt="">
-            <span>Monitoramento Alicia</span>
-        </a>
-
-        <a href="/dashboard-termometro" class="nav-item">
-            <img src="/assets/icons/overview/ICON-SERVIDORES.svg"
-                 class="ico" alt="">
-            <span>Monitoramento Danilo</span>
-        </a>
-
-        <a href="/dashboardMelissa" class="nav-item">
-            <img src="/assets/icons/overview/ICON-SERVIDORES.svg"
-                 class="ico" alt="">
-            <span>Diagnóstico de Servidores</span>
-        </a>
-
-        <a href="/analise-preditiva" class="nav-item ativo">
-            <img src="/assets/icons/overview/ICON-TRENDING.svg"
-                 class="ico" alt="">
-            <span>Análise Preditiva</span>
-        </a>
-
-    </nav>
-
-    <div class="sidebar-rodape">
-        <div class="operador">
-
-            <div class="operador-avatar" id="avatar_operador">
-                --
+                </a>
             </div>
 
-            <div class="operador-info">
-                <strong id="nome_operador">--</strong>
-                <small id="perfil_operador">--</small>
+            <nav class="sidebar-nav">
+                <span class="nav-secao">Principal</span>
+
+                <a href="/overview" class="nav-item">
+                    <img src="/assets/icons/overview/ICON-GRID.svg" class="ico" alt="">
+                    <span>Overview</span>
+                    <em id="nav_total">--</em>
+                </a>
+
+                <a href="#" class="nav-item">
+                    <img src="/assets/icons/overview/ICON-SERVIDORES.svg" class="ico" alt="">
+                    <span>Raio-X Conectividade</span>
+                </a>
+
+                <a href="/dashboard-termometro" class="nav-item">
+                    <img src="/assets/icons/overview/ICON-SERVIDORES.svg" class="ico" alt="">
+                    <span>Estresse Térmico dos Servidores</span>
+                </a>
+
+                <a href="/dashboardMelissa" class="nav-item">
+                    <img src="/assets/icons/overview/ICON-SERVIDORES.svg" class="ico" alt="">
+                    <span>Diagnóstico de Servidores</span>
+                </a>
+
+                <a href="/analise-preditiva" class="nav-item ativo">
+                    <img src="/assets/icons/overview/ICON-TRENDING.svg" class="ico" alt="">
+                    <span>Análise Preditiva</span>
+                </a>
+
+            </nav>
+
+            <div class="sidebar-rodape">
+                <div class="operador">
+
+                    <div class="operador-avatar" id="avatar_operador">
+                        --
+                    </div>
+
+                    <div class="operador-info">
+                        <strong id="nome_operador">--</strong>
+                        <small id="perfil_operador">--</small>
+                    </div>
+
+                    <button class="btn-sair" onclick="limparSessao()" aria-label="Sair">
+
+                        <img src="/assets/icons/overview/ICON-LOGOUT.svg" class="ico" alt="">
+
+                    </button>
+
+                </div>
             </div>
 
-            <button class="btn-sair"
-                    onclick="limparSessao()"
-                    aria-label="Sair">
-
-                <img src="/assets/icons/overview/ICON-LOGOUT.svg"
-                     class="ico" alt="">
-
-            </button>
-
-        </div>
-    </div>
-
-</aside>
+        </aside>
 
         <main class="main preditiva-main">
 
@@ -178,19 +170,14 @@
                         <div class="pred-relatorio-identidade">
 
                             <div class="pred-relatorio-icone">
-                                <svg width="24" height="24"
-                                    viewBox="0 0 24 24"
-                                    fill="none"
-                                    stroke="currentColor"
-                                    stroke-width="1.8"
-                                    stroke-linecap="round"
-                                    stroke-linejoin="round">
+                                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                    stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
 
-                                    <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"/>
-                                    <path d="M14 2v6h6"/>
-                                    <path d="M8 17v-3"/>
-                                    <path d="M12 17v-6"/>
-                                    <path d="M16 17v-4"/>
+                                    <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z" />
+                                    <path d="M14 2v6h6" />
+                                    <path d="M8 17v-3" />
+                                    <path d="M12 17v-6" />
+                                    <path d="M16 17v-4" />
 
                                 </svg>
                             </div>
@@ -235,23 +222,15 @@
 
                         <div class="pred-relatorio-acoes">
 
-                            <button
-                                type="button"
-                                class="pred-btn pred-btn-secundario"
-                                id="btn_baixar_relatorio"
+                            <button type="button" class="pred-btn pred-btn-secundario" id="btn_baixar_relatorio"
                                 disabled>
 
-                                <svg width="17" height="17"
-                                    viewBox="0 0 24 24"
-                                    fill="none"
-                                    stroke="currentColor"
-                                    stroke-width="2"
-                                    stroke-linecap="round"
-                                    stroke-linejoin="round">
+                                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                    stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
 
-                                    <path d="M12 3v12"/>
-                                    <path d="m7 10 5 5 5-5"/>
-                                    <path d="M5 16v4h14v-4"/>
+                                    <path d="M12 3v12" />
+                                    <path d="m7 10 5 5 5-5" />
+                                    <path d="M5 16v4h14v-4" />
 
                                 </svg>
 
@@ -261,24 +240,14 @@
 
                             </button>
 
-                            <button
-                                type="button"
-                                class="pred-btn"
-                                id="btn_enviar_relatorio"
-                                disabled>
+                            <button type="button" class="pred-btn" id="btn_enviar_relatorio" disabled>
 
-                                <svg width="17" height="17"
-                                    viewBox="0 0 24 24"
-                                    fill="none"
-                                    stroke="currentColor"
-                                    stroke-width="2"
-                                    stroke-linecap="round"
-                                    stroke-linejoin="round">
+                                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                    stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
 
-                                    <rect x="3" y="5"
-                                        width="18" height="14" rx="2"/>
+                                    <rect x="3" y="5" width="18" height="14" rx="2" />
 
-                                    <path d="m3 7 9 6 9-6"/>
+                                    <path d="m3 7 9 6 9-6" />
 
                                 </svg>
 
@@ -305,11 +274,7 @@
 
                     </div>
 
-                    <div
-                        class="pred-relatorio-feedback"
-                        id="relatorio_feedback"
-                        role="status"
-                        aria-live="polite"
+                    <div class="pred-relatorio-feedback" id="relatorio_feedback" role="status" aria-live="polite"
                         hidden>
                     </div>
 

@@ -11,319 +11,302 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+    <link
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap"
+        rel="stylesheet">
 </head>
 
 <body>
-<div class="app">
+    <div class="app">
 
-    <aside class="sidebar">
+        <aside class="sidebar" id="sidebar">
 
-        <div class="sidebar-topo">
-
-            <div class="marca-icone">
-                <img src="/assets/icons/overview/ICON-ENERGIA.svg" alt="">
+            <div class="sidebar-topo">
+                <a href="/overview" class="sidebar-logo" title="SorveSys - Overview">
+                    <img src="/assets/icons/login/Logo-SorveSys-Fundo-Escuro.svg"
+                        alt="SorveSys – Monitoramento de Sistemas Rodoviários">
+                </a>
             </div>
 
-            <div class="marca-texto">
-                <div class="marca-nome">
-                    SorveSys <span class="marca-noc">NOC</span>
+            <nav class="sidebar-nav">
+
+                <span class="nav-secao">Principal</span>
+
+                <a href="/overview" class="nav-item">
+                    <img src="/assets/icons/overview/ICON-GRID.svg" alt="" class="ico">
+                    <span>Overview</span>
+                    <em id="nav_total">1</em>
+                </a>
+
+                <a href="/raio-X-Conectividade.html" class="nav-item">
+                    <img src="/assets/icons/overview/ICON-SERVIDORES.svg" alt="" class="ico">
+                    <span>Raio-X Conectividade</span>
+                </a>
+
+                <a href="/dashboard-termometro" class="nav-item">
+                    <img src="/assets/icons/overview/ICON-SERVIDORES.svg" alt="" class="ico">
+                    <span>Estresse Térmico dos Servidores</span>
+                </a>
+
+                <a href="/dashboardMelissa" class="nav-item ativo">
+                    <img src="/assets/icons/overview/ICON-SERVIDORES.svg" alt="" class="ico">
+                    <span>Diagnóstico de Servidores</span>
+                </a>
+
+                <a href="/analise-preditiva" class="nav-item">
+                    <img src="/assets/icons/overview/ICON-TRENDING.svg" class="ico" alt="">
+                    <span>Análise Preditiva</span>
+                </a>
+
+            </nav>
+
+            <div class="sidebar-rodape">
+
+                <div class="operador">
+
+                    <div class="operador-avatar" id="avatar_operador">OP</div>
+
+                    <div class="operador-info">
+                        <strong id="nome_operador">Operador NOC</strong>
+                        <small id="perfil_operador">Telemetria Rodoviária</small>
+                    </div>
+
+                    <button class="btn-sair" onclick="sair()" aria-label="Sair">
+                        <img src="/assets/icons/overview/ICON-LOGOUT.svg" alt="" class="ico">
+                    </button>
+
                 </div>
 
-                <small>Monitoramento Rodoviário</small>
             </div>
 
-        </div>
+        </aside>
 
+        <main class="dashboard">
 
-        <nav class="sidebar-nav">
+            <header class="header">
 
-            <span class="nav-secao">Principal</span>
+                <h1>Diagnóstico de alertas</h1>
 
-            <a href="/overview" class="nav-item">
-                <img src="/assets/icons/overview/ICON-GRID.svg" alt="" class="ico">
-                <span>Overview</span>
-            </a>
+                <p class="subtitle">
+                    Janela dos últimos 30 min ·
+                    Atualizado às <span id="last-update">--:--:--</span>
+                </p>
+            </header>
 
-            <a href="#" class="nav-item">
-                <img src="/assets/icons/overview/ICON-SERVIDORES.svg" alt="" class="ico">
-                <span>Monitoramento Alicia</span>
-            </a>
+            <!-- INDICADORES -->
+            <section class="summary">
 
-            <a href="/dashboard-termometro" class="nav-item">
-                <img src="/assets/icons/overview/ICON-SERVIDORES.svg" alt="" class="ico">
-                <span>Monitoramento Danilo</span>
-            </a>
+                <article class="summary-card">
+                    <strong id="indicador_total_alertas">--</strong>
+                    <span>servidores com alertas</span>
+                </article>
 
-            <a href="/dashboardMelissa" class="nav-item ativo">
-                <img src="/assets/icons/overview/ICON-SERVIDORES.svg" alt="" class="ico">
-                <span>Diagnóstico de Servidores</span>
-            </a>
+                <article class="summary-card">
+                    <strong id="indicador_criticos">--</strong>
+                    <span>com alerta crítico</span>
+                </article>
 
-            <a href="/analise-preditiva" class="nav-item">
-                <img src="/assets/icons/overview/ICON-TRENDING.svg" class="ico" alt="">
-                <span>Análise Preditiva</span>
-            </a>
+                <article class="summary-card">
+                    <strong id="indicador_moderados">--</strong>
+                    <span>com alerta moderado</span>
+                </article>
 
-        </nav>
+            </section>
 
+            <!-- LISTA DE INCIDENTES -->
+            <section class="incidents">
 
-        <div class="sidebar-rodape">
+                <p class="section-description">
+                    Servidores com alertas moderados ou críticos nos últimos
+                    30 minutos que possuem correlação histórica válida. Escolha um para ver a correlação e o diagnóstico
+                    provável.
+                </p>
 
-            <div class="operador">
-
-                <div class="operador-avatar" id="avatar_operador">OP</div>
-
-                <div class="operador-info">
-                    <strong id="nome_operador">Operador NOC</strong>
-                    <small>Telemetria Rodoviária</small>
+                <div class="incident-list" id="lista_incidentes">
+                    <div style="padding: 24px; color: var(--secondary); font-size: 15px;">
+                        Carregando servidores com alertas nos últimos 30 minutos...
+                    </div>
                 </div>
+            </section>
 
-                <button class="btn-sair" onclick="sair()" aria-label="Sair">
-                    <img src="/assets/icons/overview/ICON-LOGOUT.svg" alt="" class="ico">
-                </button>
+            <footer>
+                SorveSys · Sistema de monitoramento de infraestrutura
+            </footer>
 
-            </div>
+        </main>
+    </div>
 
-        </div>
+    <script>
+        function criarCardIncidente(item) {
+            var artigo = document.createElement("article");
+            var classeSeveridade = item.nivel_severidade === "critical" ? "critical" : "moderate";
+            artigo.className = "incident-card " + classeSeveridade;
 
-    </aside>
+            var serverInfo = document.createElement("div");
+            serverInfo.className = "server-info";
 
-    <main class="dashboard">
+            var h2 = document.createElement("h2");
+            h2.textContent = item.codigo || ("SRV-" + item.id);
 
-        <header class="header">
+            var pFuncao = document.createElement("p");
+            pFuncao.textContent = item.funcao || item.tipo || "";
 
-            <h1>Diagnóstico de alertas</h1>
+            var pMeta = document.createElement("p");
+            var partesMeta = [];
+            if (item.ip) partesMeta.push(item.ip);
+            if (item.localizacao) partesMeta.push(item.localizacao);
+            pMeta.textContent = partesMeta.join(" · ");
 
-            <p class="subtitle">
-                Janela dos últimos 30 min ·
-                Atualizado às <span id="last-update">--:--:--</span>
-            </p>
-        </header>
+            serverInfo.appendChild(h2);
+            serverInfo.appendChild(pFuncao);
+            serverInfo.appendChild(pMeta);
 
-        <!-- INDICADORES -->
-        <section class="summary">
+            var diagnosisInfo = document.createElement("div");
+            diagnosisInfo.className = "diagnosis-info";
 
-            <article class="summary-card">
-                <strong id="indicador_total_alertas">--</strong>
-                <span>servidores com alertas</span>
-            </article>
+            var spanHyp = document.createElement("span");
+            spanHyp.className = "hypothesis";
+            spanHyp.textContent = "Diagnóstico provável";
 
-            <article class="summary-card">
-                <strong id="indicador_criticos">--</strong>
-                <span>com alerta crítico</span>
-            </article>
+            var h3 = document.createElement("h3");
+            h3.textContent = item.titulo_diagnostico || "Correlação detectada";
 
-            <article class="summary-card">
-                <strong id="indicador_moderados">--</strong>
-                <span>com alerta moderado</span>
-            </article>
+            var tagsDiv = document.createElement("div");
+            tagsDiv.className = "tags";
 
-        </section>
-
-        <!-- LISTA DE INCIDENTES -->
-        <section class="incidents">
-
-            <p class="section-description">
-                Servidores com alertas moderados ou críticos nos últimos
-                30 minutos que possuem correlação histórica válida. Escolha um para ver a correlação e o diagnóstico provável.
-            </p>
-
-            <div class="incident-list" id="lista_incidentes">
-                <div style="padding: 24px; color: var(--secondary); font-size: 15px;">
-                    Carregando servidores com alertas nos últimos 30 minutos...
-                </div>
-            </div>
-        </section>
-
-        <footer>
-            SorveSys · Sistema de monitoramento de infraestrutura
-        </footer>
-
-    </main>
-</div>
-
-<script>
-    function criarCardIncidente(item) {
-        var artigo = document.createElement("article");
-        var classeSeveridade = item.nivel_severidade === "critical" ? "critical" : "moderate";
-        artigo.className = "incident-card " + classeSeveridade;
-
-        var serverInfo = document.createElement("div");
-        serverInfo.className = "server-info";
-
-        var h2 = document.createElement("h2");
-        h2.textContent = item.codigo || ("SRV-" + item.id);
-
-        var pFuncao = document.createElement("p");
-        pFuncao.textContent = item.funcao || item.tipo || "";
-
-        var pMeta = document.createElement("p");
-        var partesMeta = [];
-        if (item.ip) partesMeta.push(item.ip);
-        if (item.localizacao) partesMeta.push(item.localizacao);
-        pMeta.textContent = partesMeta.join(" · ");
-
-        serverInfo.appendChild(h2);
-        serverInfo.appendChild(pFuncao);
-        serverInfo.appendChild(pMeta);
-
-        var diagnosisInfo = document.createElement("div");
-        diagnosisInfo.className = "diagnosis-info";
-
-        var spanHyp = document.createElement("span");
-        spanHyp.className = "hypothesis";
-        spanHyp.textContent = "Diagnóstico provável";
-
-        var h3 = document.createElement("h3");
-        h3.textContent = item.titulo_diagnostico || "Correlação detectada";
-
-        var tagsDiv = document.createElement("div");
-        tagsDiv.className = "tags";
-
-        if (Array.isArray(item.tags)) {
-            item.tags.forEach(function (t) {
-                var spanTag = document.createElement("span");
-                spanTag.className = "tag " + (t.classe || "neutral-tag");
-                spanTag.textContent = t.label || "";
-                tagsDiv.appendChild(spanTag);
-            });
-        }
-
-        diagnosisInfo.appendChild(spanHyp);
-        diagnosisInfo.appendChild(h3);
-        diagnosisInfo.appendChild(tagsDiv);
-
-        var btn = document.createElement("button");
-        btn.type = "button";
-        btn.className = "diagnosis-button";
-        btn.textContent = "Ver diagnóstico ›";
-        btn.onclick = function () {
-            var destino = item.url_diagnostico || ("/diagnostico?servidor=" + encodeURIComponent(item.codigo || item.id));
-            window.location.href = destino;
-        };
-
-        artigo.appendChild(serverInfo);
-        artigo.appendChild(diagnosisInfo);
-        artigo.appendChild(btn);
-
-        return artigo;
-    }
-
-    function criarCardEstado(titulo, mensagem, corBorda) {
-        var artigo = document.createElement("article");
-        artigo.className = "incident-card";
-        artigo.style.borderLeftColor = corBorda || "#64748b";
-        artigo.style.padding = "24px";
-
-        var info = document.createElement("div");
-        info.className = "server-info";
-        info.style.gridColumn = "1 / -1";
-
-        var h2 = document.createElement("h2");
-        h2.textContent = titulo;
-
-        var p = document.createElement("p");
-        p.textContent = mensagem;
-
-        info.appendChild(h2);
-        info.appendChild(p);
-        artigo.appendChild(info);
-
-        return artigo;
-    }
-
-    function carregarServidoresIncidentes() {
-        var container = document.getElementById("lista_incidentes");
-        var elTotal = document.getElementById("indicador_total_alertas");
-        var elCriticos = document.getElementById("indicador_criticos");
-        var elModerados = document.getElementById("indicador_moderados");
-        var elHora = document.getElementById("last-update");
-
-        if (container) {
-            container.innerHTML = '<div style="padding: 24px; color: var(--secondary); font-size: 15px;">Carregando servidores com alertas nos últimos 30 minutos...</div>';
-        }
-
-        fetch("/diagnosticos/incidentes")
-            .then(function (res) {
-                if (!res.ok) {
-                    return res.json().catch(function () { return {}; }).then(function (body) {
-                        throw new Error(body.erro || body.mensagem || ("Erro na requisição (Status " + res.status + ")"));
-                    });
-                }
-                return res.json();
-            })
-            .then(function (resposta) {
-                if (!resposta || !resposta.sucesso) {
-                    throw new Error(resposta && resposta.mensagem ? resposta.mensagem : "Não foi possível carregar os incidentes.");
-                }
-
-                if (elHora && resposta.hora_atualizado) {
-                    elHora.textContent = resposta.hora_atualizado;
-                }
-                if (elTotal) {
-                    elTotal.textContent = (resposta.total_servidores_incidentes != null) ? resposta.total_servidores_incidentes : 0;
-                }
-                if (elCriticos) {
-                    elCriticos.textContent = (resposta.total_criticos != null) ? resposta.total_criticos : 0;
-                }
-                if (elModerados) {
-                    elModerados.textContent = (resposta.total_moderados != null) ? resposta.total_moderados : 0;
-                }
-
-                if (!container) return;
-                container.innerHTML = "";
-
-                if (!Array.isArray(resposta.incidentes) || resposta.incidentes.length === 0) {
-                    container.appendChild(criarCardEstado(
-                        "Nenhum incidente ativo",
-                        "Nenhum servidor possui alertas moderados ou críticos registrados nos últimos 30 minutos que atendam aos critérios de correlação histórica.",
-                        "#64748b"
-                    ));
-                    return;
-                }
-
-                resposta.incidentes.forEach(function (item) {
-                    container.appendChild(criarCardIncidente(item));
+            if (Array.isArray(item.tags)) {
+                item.tags.forEach(function (t) {
+                    var spanTag = document.createElement("span");
+                    spanTag.className = "tag " + (t.classe || "neutral-tag");
+                    spanTag.textContent = t.label || "";
+                    tagsDiv.appendChild(spanTag);
                 });
-            })
-            .catch(function (erro) {
-                console.error("Erro ao carregar incidentes:", erro);
-                if (elTotal) elTotal.textContent = "--";
-                if (elCriticos) elCriticos.textContent = "--";
-                if (elModerados) elModerados.textContent = "--";
-                if (container) {
+            }
+
+            diagnosisInfo.appendChild(spanHyp);
+            diagnosisInfo.appendChild(h3);
+            diagnosisInfo.appendChild(tagsDiv);
+
+            var btn = document.createElement("button");
+            btn.type = "button";
+            btn.className = "diagnosis-button";
+            btn.textContent = "Ver diagnóstico ›";
+            btn.onclick = function () {
+                var destino = item.url_diagnostico || ("/diagnostico?servidor=" + encodeURIComponent(item.codigo || item.id));
+                window.location.href = destino;
+            };
+
+            artigo.appendChild(serverInfo);
+            artigo.appendChild(diagnosisInfo);
+            artigo.appendChild(btn);
+
+            return artigo;
+        }
+
+        function criarCardEstado(titulo, mensagem, corBorda) {
+            var artigo = document.createElement("article");
+            artigo.className = "incident-card";
+            artigo.style.borderLeftColor = corBorda || "#64748b";
+            artigo.style.padding = "24px";
+
+            var info = document.createElement("div");
+            info.className = "server-info";
+            info.style.gridColumn = "1 / -1";
+
+            var h2 = document.createElement("h2");
+            h2.textContent = titulo;
+
+            var p = document.createElement("p");
+            p.textContent = mensagem;
+
+            info.appendChild(h2);
+            info.appendChild(p);
+            artigo.appendChild(info);
+
+            return artigo;
+        }
+
+        function carregarServidoresIncidentes() {
+            var container = document.getElementById("lista_incidentes");
+            var elTotal = document.getElementById("indicador_total_alertas");
+            var elCriticos = document.getElementById("indicador_criticos");
+            var elModerados = document.getElementById("indicador_moderados");
+            var elHora = document.getElementById("last-update");
+
+            if (container) {
+                container.innerHTML = '<div style="padding: 24px; color: var(--secondary); font-size: 15px;">Carregando servidores com alertas nos últimos 30 minutos...</div>';
+            }
+
+            fetch("/diagnosticos/incidentes")
+                .then(function (res) {
+                    if (!res.ok) {
+                        return res.json().catch(function () { return {}; }).then(function (body) {
+                            throw new Error(body.erro || body.mensagem || ("Erro na requisição (Status " + res.status + ")"));
+                        });
+                    }
+                    return res.json();
+                })
+                .then(function (resposta) {
+                    if (!resposta || !resposta.sucesso) {
+                        throw new Error(resposta && resposta.mensagem ? resposta.mensagem : "Não foi possível carregar os incidentes.");
+                    }
+
+                    if (elHora && resposta.hora_atualizado) {
+                        elHora.textContent = resposta.hora_atualizado;
+                    }
+                    if (elTotal) {
+                        elTotal.textContent = (resposta.total_servidores_incidentes != null) ? resposta.total_servidores_incidentes : 0;
+                    }
+                    if (elCriticos) {
+                        elCriticos.textContent = (resposta.total_criticos != null) ? resposta.total_criticos : 0;
+                    }
+                    if (elModerados) {
+                        elModerados.textContent = (resposta.total_moderados != null) ? resposta.total_moderados : 0;
+                    }
+
+                    if (!container) return;
                     container.innerHTML = "";
-                    container.appendChild(criarCardEstado(
-                        "Erro ao consultar incidentes",
-                        "Não foi possível obter os dados reais do servidor de diagnóstico: " + erro.message,
-                        "#dc2626"
-                    ));
-                }
-            });
-    }
 
-    window.addEventListener("DOMContentLoaded", function () {
-        carregarServidoresIncidentes();
+                    if (!Array.isArray(resposta.incidentes) || resposta.incidentes.length === 0) {
+                        container.appendChild(criarCardEstado(
+                            "Nenhum incidente ativo",
+                            "Nenhum servidor possui alertas moderados ou críticos registrados nos últimos 30 minutos que atendam aos critérios de correlação histórica.",
+                            "#64748b"
+                        ));
+                        return;
+                    }
 
-        var nome = sessionStorage.getItem("NOME_USUARIO");
-        var elNome = document.getElementById("nome_operador");
-        if (elNome && nome) {
-            elNome.textContent = nome;
+                    resposta.incidentes.forEach(function (item) {
+                        container.appendChild(criarCardIncidente(item));
+                    });
+                })
+                .catch(function (erro) {
+                    console.error("Erro ao carregar incidentes:", erro);
+                    if (elTotal) elTotal.textContent = "--";
+                    if (elCriticos) elCriticos.textContent = "--";
+                    if (elModerados) elModerados.textContent = "--";
+                    if (container) {
+                        container.innerHTML = "";
+                        container.appendChild(criarCardEstado(
+                            "Erro ao consultar incidentes",
+                            "Não foi possível obter os dados reais do servidor de diagnóstico: " + erro.message,
+                            "#dc2626"
+                        ));
+                    }
+                });
         }
 
-        var elAvatar = document.getElementById("avatar_operador");
-        if (elAvatar && nome) {
-            var partes = nome.trim().split(/\s+/);
-            var iniciais = partes[0][0] + (partes.length > 1 ? partes[partes.length - 1][0] : "");
-            elAvatar.textContent = iniciais.toUpperCase();
-        }
-    });
+        window.addEventListener("DOMContentLoaded", function () {
+            carregarServidoresIncidentes();
+            preencherDadosOperador();
+        });
 
-    function sair() {
-        sessionStorage.clear();
-        window.location.href = "login.html";
-    }
-</script>
+        function sair() {
+            sessionStorage.clear();
+            window.location.href = "login.html";
+        }
+    </script>
+    <script src="/js/aly.js"></script>
 </body>
+
 </html>

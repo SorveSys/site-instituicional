@@ -70,8 +70,16 @@ button {
 /* ============================================================
    SIDEBAR
 ============================================================ */
+.ico {
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+  display: inline-block;
+  vertical-align: middle;
+}
+
 .sidebar {
-  width: 230px;
+  width: 256px;
   flex-shrink: 0;
   background: var(--navy);
   color: #e2e8f0;
@@ -90,6 +98,20 @@ button {
   gap: 12px;
   padding: 20px 24px;
   border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+}
+
+.sidebar-logo {
+  display: flex;
+  align-items: center;
+  width: 100%;
+}
+
+.sidebar-logo img {
+  height: 44px;
+  width: auto;
+  max-width: 100%;
+  display: block;
+  object-fit: contain;
 }
 
 .marca-icone {
@@ -182,11 +204,67 @@ button {
 }
 
 .nav-item.ativo {
-  background: rgba(249, 115, 22, 0.15);
+  background: linear-gradient(90deg, #f97316, #fb9a1a);
   color: #ffffff;
-  border-left: 3px solid var(--laranja);
-  padding-left: 9px;
   font-weight: 600;
+}
+
+.nav-item span {
+  flex: 1;
+  white-space: normal;
+  line-height: 1.3;
+}
+
+.sidebar-rodape {
+  padding: 12px;
+  border-top: 1px solid rgba(255, 255, 255, 0.07);
+}
+
+.operador {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  border-radius: 10px;
+}
+
+.operador-info {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.operador-info strong {
+  font-size: 13px;
+  color: #fff;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.operador-info small {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 9.5px;
+  color: #94a3b8;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.btn-sair {
+  background: none;
+  border: none;
+  opacity: 0.75;
+  display: flex;
+  cursor: pointer;
+}
+
+.btn-sair:hover {
+  opacity: 1;
 }
 
 .nav-item.ativo .nav-ico {
