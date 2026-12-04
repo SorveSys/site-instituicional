@@ -356,12 +356,12 @@ button {
 }
 
 .servidores-label {
-  font-family: 'JetBrains Mono', monospace;
-  font-size: 10px;
-  font-weight: 700;
+  font-family: 'Inter', system-ui, -apple-system, sans-serif;
+  font-size: 11px;
+  font-weight: 600;
   text-transform: uppercase;
   color: var(--suave);
-  letter-spacing: 0.4px;
+  letter-spacing: 0.3px;
   white-space: nowrap;
   flex-shrink: 0;
 }
@@ -369,7 +369,7 @@ button {
 .servidores-chips-container {
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: 6px;
   flex-wrap: nowrap;
   overflow-x: auto;
   scrollbar-width: none;
@@ -383,42 +383,48 @@ button {
 }
 
 .chip-servidor {
+  height: 28px;
   display: inline-flex;
   align-items: center;
-  gap: 4px;
-  padding: 3px 7px;
-  border-radius: 16px;
-  font-family: 'Inter', sans-serif;
-  font-size: 10px;
-  font-weight: 500;
-  color: #334155;
-  background: #f8fafc;
-  border: 1px solid #cbd5e1;
+  gap: 5px;
+  padding: 0 10px;
+  border-radius: 6px;
+  font-family: 'Inter', system-ui, -apple-system, sans-serif;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: #475569;
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
   cursor: pointer;
   transition: all 0.15s ease-in-out;
   white-space: nowrap;
   flex-shrink: 0;
 }
 
-.chip-servidor:hover {
+.chip-servidor:hover:not(.ativo):not(.critico-destaque) {
   background: #f1f5f9;
-  border-color: #94a3b8;
+  color: #0f172a;
+  border-color: #cbd5e1;
 }
 
 .chip-servidor.ativo {
-  background: #1e293b;
+  background: #ff9716;
   color: #ffffff;
-  border-color: #1e293b;
-  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.12);
+  border-color: #ff9716;
+  box-shadow: 0 1px 2px rgba(255, 151, 22, 0.25);
 }
 
 .chip-servidor.ativo .chip-temp {
-  color: #94a3b8;
+  color: rgba(255, 255, 255, 0.9);
+}
+
+.chip-servidor.ativo .chip-dot {
+  background: #ffffff;
 }
 
 .chip-dot {
-  width: 7px;
-  height: 7px;
+  width: 6px;
+  height: 6px;
   border-radius: 50%;
   flex-shrink: 0;
 }
@@ -437,97 +443,89 @@ button {
 
 .chip-host {
   font-weight: 600;
-  font-family: 'JetBrains Mono', monospace;
-  font-size: 10px;
+  font-family: 'Inter', system-ui, -apple-system, sans-serif;
+  font-size: 11.5px;
 }
 
 .chip-temp {
-  font-size: 9px;
+  font-size: 10.5px;
+  font-weight: 500;
   color: #64748b;
-  font-family: 'JetBrains Mono', monospace;
+  font-family: 'Inter', system-ui, -apple-system, sans-serif;
 }
 
-/* DESTAQUE DO SERVIDOR CRÍTICO */
+/* DESTAQUE CLEAN DO SERVIDOR CRÍTICO */
 .chip-servidor.critico-destaque {
   background: #fef2f2;
-  border: 1.5px solid #ef4444;
-  color: #991b1b;
-  box-shadow: 0 0 0 1px rgba(239, 68, 68, 0.15);
-  animation: pulse-border-critico 2s infinite ease-in-out;
+  border: 1px solid #fca5a5;
+  color: #dc2626;
 }
 
 .chip-servidor.critico-destaque .chip-dot {
   background: #ef4444;
-  box-shadow: 0 0 0 2px rgba(239, 68, 68, 0.3);
 }
 
 .chip-servidor.critico-destaque .chip-badge-temp {
-  background: #dc2626;
-  color: #ffffff;
-  font-size: 8.5px;
-  font-weight: 700;
-  font-family: 'JetBrains Mono', monospace;
-  padding: 1px 4px;
-  border-radius: 10px;
-  margin-left: 1px;
-  letter-spacing: 0.2px;
+  font-size: 10.5px;
+  font-weight: 600;
+  font-family: 'Inter', system-ui, -apple-system, sans-serif;
+  color: #dc2626;
 }
 
-.chip-servidor.critico-destaque:hover {
+.chip-servidor.critico-destaque:hover:not(.ativo) {
   background: #fee2e2;
-  border-color: #dc2626;
+  border-color: #f87171;
 }
 
 .chip-servidor.critico-destaque.ativo {
   background: #dc2626;
   color: #ffffff;
-  border-color: #b91c1c;
-  box-shadow: 0 2px 8px rgba(220, 38, 38, 0.35);
+  border-color: #dc2626;
+  box-shadow: 0 1px 2px rgba(220, 38, 38, 0.25);
 }
 
 .chip-servidor.critico-destaque.ativo .chip-badge-temp {
-  background: #ffffff;
-  color: #dc2626;
+  color: rgba(255, 255, 255, 0.95);
 }
 
-@keyframes pulse-border-critico {
-  0% {
-    box-shadow: 0 0 0 2px rgba(239, 68, 68, 0.2);
-  }
-
-  50% {
-    box-shadow: 0 0 0 5px rgba(239, 68, 68, 0.35);
-  }
-
-  100% {
-    box-shadow: 0 0 0 2px rgba(239, 68, 68, 0.2);
-  }
+.chip-servidor.critico-destaque.ativo .chip-dot {
+  background: #ffffff;
 }
 
 .period-toggle {
   display: inline-flex;
-  background: #f1f5f9;
-  padding: 2px;
-  border-radius: 6px;
-  border: 1px solid var(--borda);
+  align-items: center;
+  gap: 5px;
   flex-shrink: 0;
 }
 
 .period-btn {
-  font-family: 'JetBrains Mono', monospace;
-  font-size: 10.5px;
+  height: 28px;
+  padding: 0 10px;
+  border-radius: 6px;
+  border: 1px solid #e2e8f0;
+  background: #ffffff;
+  color: #475569;
+  font-family: 'Inter', system-ui, -apple-system, sans-serif;
+  font-size: 11.5px;
   font-weight: 600;
-  padding: 3px 8px;
-  border-radius: 5px;
-  background: transparent;
-  color: #64748b;
-  transition: all 0.15s;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.15s ease-in-out;
+}
+
+.period-btn:hover:not(.ativo) {
+  background: #f1f5f9;
+  color: #0f172a;
+  border-color: #cbd5e1;
 }
 
 .period-btn.ativo {
-  background: #ffffff;
-  color: var(--laranja);
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
+  background: #ff9716;
+  border-color: #ff9716;
+  color: #ffffff;
+  box-shadow: 0 1px 2px rgba(255, 151, 22, 0.25);
 }
 
 .btn-exportar {
@@ -676,20 +674,23 @@ button {
   background: var(--ambar);
 }
 
+.kpi-subtext,
 .kpi-subtext-grid {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  font-size: 10px;
+  font-size: 11px;
   color: var(--suave);
   border-top: 1px solid #f1f5f9;
-  padding-top: 4px;
-  margin-top: 1px;
-  font-family: 'JetBrains Mono', monospace;
+  padding-top: 5px;
+  margin-top: 2px;
+  font-family: 'Inter', sans-serif;
 }
 
+.kpi-subtext strong,
 .kpi-subtext-grid strong {
   color: #334155;
+  font-weight: 600;
 }
 
 /* ============================================================
@@ -1115,19 +1116,20 @@ button {
 
 .custom-table th {
   background: #f8fafc;
-  font-family: 'JetBrains Mono', monospace;
-  font-size: 9px;
+  font-family: 'Inter', sans-serif;
+  font-size: 10.5px;
   font-weight: 600;
   text-transform: uppercase;
+  letter-spacing: 0.3px;
   color: var(--suave);
-  padding: 5px 5px;
+  padding: 7px 8px;
   border-bottom: 1px solid var(--borda);
   text-align: left;
   white-space: nowrap;
 }
 
 .custom-table td {
-  padding: 4px 5px;
+  padding: 7px 8px;
   border-bottom: 1px solid #f1f5f9;
   vertical-align: middle;
 }

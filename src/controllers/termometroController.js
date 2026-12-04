@@ -342,51 +342,43 @@ function processarKpis(servidores, idServidor, periodo, res) {
                 rpmStatus: infoAtual.rpmStatus,
 
                 // Card 1: Temperatura Média no Período (preservando Temp Atual no subtexto)
-                card1Titulo: `TEMP. MÉDIA (${periodo.rotulo.toUpperCase()})`,
+                card1Titulo: `TEMP. MÉDIA DO SERVIDOR`,
                 card1Valor: temDadosNoPeriodo ? tempMedia.toFixed(1) : "--",
                 card1Unit: temDadosNoPeriodo ? "°C" : "",
                 card1Badge: infoPeriodo.status,
                 card1BadgeClass: infoPeriodo.badgeClass,
                 card1Progress: temDadosNoPeriodo ? Math.min(100, (tempMedia / 100) * 100) : 0,
-                card1SubEsq: `Atual: <strong style="color:${tempAtual >= 85 ? '#ef4444' : '#0f172a'}">${tempAtual.toFixed(1)}°C</strong> (${srv.host})`,
-                card1SubDir: `Janela: <strong>${periodo.rotulo}</strong>`,
+                card1SubEsq: `Temp. atual: <strong>${tempAtual.toFixed(1)}°C</strong> (${periodo.rotulo})`,
+                card1SubDir: "",
 
                 // Card 2: Temperatura Máxima no Período
                 card2Titulo: "TEMP. MÁXIMA NO PERÍODO",
                 card2Valor: temDadosNoPeriodo ? tempMax.toFixed(1) : "--",
                 card2Unit: temDadosNoPeriodo ? "°C" : "",
-                card2Badge: tempMax >= 85 ? "Crítico" : (tempMax >= 70 ? "Atenção" : "Pico Seguro"),
+                card2Badge: tempMax >= 85 ? "Crítico" : (tempMax >= 70 ? "Atenção" : "Seguro"),
                 card2BadgeClass: tempMax >= 85 ? "critico" : (tempMax >= 70 ? "carga-alta" : "estavel"),
                 card2Progress: temDadosNoPeriodo ? Math.min(100, (tempMax / 100) * 100) : 0,
-                card2SubEsq: `Pico: <strong>${temDadosNoPeriodo ? picoHorario : "--"}</strong>`,
-                card2SubDir: !temDadosNoPeriodo
-                    ? `Sem registros em ${periodo.rotulo}`
-                    : (tempMax >= 85
-                        ? `<span style="color:#ef4444;font-weight:600">Limite 85°C excedido</span>`
-                        : `Margem: <strong>${Math.max(1, 85 - tempMax).toFixed(0)}°C segura</strong>`),
+                card2SubEsq: temDadosNoPeriodo ? `Pico às ${picoHorario}` : `Sem registros`,
+                card2SubDir: "",
 
                 // Card 3: Uso Médio da CPU no Período
-                card3Titulo: `USO MÉDIO CPU (${periodo.rotulo.toUpperCase()})`,
+                card3Titulo: `USO MÉDIO DA CPU`,
                 card3Valor: temDadosNoPeriodo ? cpuMedia.toFixed(1) : "--",
                 card3Unit: temDadosNoPeriodo ? "%" : "",
-                card3Badge: !temDadosNoPeriodo ? "Sem Dados" : (cpuMedia >= 80 ? "Carga Alta" : (cpuMedia >= 60 ? "Moderada" : "Carga Normal")),
+                card3Badge: !temDadosNoPeriodo ? "Sem Dados" : (cpuMedia >= 80 ? "Carga Alta" : (cpuMedia >= 60 ? "Moderada" : "Normal")),
                 card3BadgeClass: cpuMedia >= 80 ? "carga-alta" : "estavel",
                 card3Progress: temDadosNoPeriodo ? cpuMedia : 0,
-                card3SubEsq: `CPU Atual: <strong>${Number(srv.cpu_atual || 0).toFixed(1)}%</strong>`,
-                card3SubDir: `IP: <strong>${srv.ip}</strong>`,
+                card3SubEsq: `CPU atual: <strong>${Number(srv.cpu_atual || 0).toFixed(1)}%</strong>`,
+                card3SubDir: "",
 
                 // Card 4: Classificação Térmica no Período
-                card4Titulo: "CLASSIFICAÇÃO NO PERÍODO",
+                card4Titulo: "CLASSIFICAÇÃO TÉRMICA",
                 card4Valor: infoPeriodo.status,
-                card4Badge: `${infoAtual.rpm} RPM`,
+                card4Badge: periodo.rotulo,
                 card4BadgeClass: infoPeriodo.badgeClass,
                 card4Progress: infoPeriodo.status === "Crítico" ? 100 : (infoPeriodo.status === "Atenção" ? 75 : (temDadosNoPeriodo ? 45 : 0)),
-                card4SubEsq: infoPeriodo.status === "Crítico"
-                    ? `<span style="color:#ef4444;font-weight:600">Estresse Crítico (${periodo.rotulo})</span>`
-                    : (infoPeriodo.status === "Atenção"
-                        ? `<span style="color:#f59e0b;font-weight:600">Atenção (${periodo.rotulo})</span>`
-                        : `<span>Comportamento Estável</span>`),
-                card4SubDir: tempMax >= 85 ? `Pico ${tempMax.toFixed(1)}°C` : `Praça: ${srv.praca}`,
+                card4SubEsq: `${srv.host} • ${srv.praca}`,
+                card4SubDir: "",
 
                 // Banner Térmico Individual
                 ietTitulo: `Termômetro Térmico (${periodo.rotuloLongo}): ${srv.host} (${srv.funcao})`,
@@ -477,43 +469,43 @@ function processarKpis(servidores, idServidor, periodo, res) {
         servidoresAtencao: atencao,
 
         // Card 1: Temperatura Média da Frota no Período
-        card1Titulo: `TEMP. MÉDIA FROTA (${periodo.rotulo.toUpperCase()})`,
+        card1Titulo: `TEMP. MÉDIA FROTA`,
         card1Valor: mediaTemp,
         card1Unit: qtdBase > 0 ? "°C" : "",
         card1Badge: qtdBase === 0 ? "Sem Dados" : (Number(mediaTemp) >= 75 ? "Elevada" : "Estável"),
         card1BadgeClass: Number(mediaTemp) >= 75 ? "carga-alta" : "estavel",
         card1Progress: qtdBase > 0 ? Math.min(100, (Number(mediaTemp) / 100) * 100) : 0,
-        card1SubEsq: `Janela: <strong>${periodo.rotuloLongo}</strong>`,
-        card1SubDir: `Base: <strong>${qtdBase}/${total} Hosts</strong>`,
+        card1SubEsq: `${qtdBase} servidores • ${periodo.rotulo}`,
+        card1SubDir: "",
 
         // Card 2: Temperatura Máxima da Frota no Período
-        card2Titulo: `TEMP. MÁXIMA (${periodo.rotulo.toUpperCase()})`,
+        card2Titulo: `TEMP. MÁXIMA`,
         card2Valor: qtdBase > 0 ? maxTemp.toFixed(1) : "--",
         card2Unit: qtdBase > 0 ? "°C" : "",
         card2Badge: qtdBase === 0 ? "Sem Dados" : (maxTemp >= 85 ? "Crítico" : (maxTemp >= 70 ? "Atenção" : "Normal")),
         card2BadgeClass: maxTemp >= 85 ? "critico" : (maxTemp >= 70 ? "carga-alta" : "estavel"),
         card2Progress: qtdBase > 0 ? Math.min(100, (maxTemp / 100) * 100) : 0,
-        card2SubEsq: `Pico: <strong>${qtdBase > 0 ? picoHorarioFrota : "--"}</strong>`,
-        card2SubDir: `Host: <strong style="color:#ef4444">${picoHost}</strong>`,
+        card2SubEsq: qtdBase > 0 ? `${picoHost} • ${picoHorarioFrota}` : `Sem registros`,
+        card2SubDir: "",
 
         // Card 3: Uso Médio de CPU da Frota no Período
-        card3Titulo: `USO MÉDIO CPU (${periodo.rotulo.toUpperCase()})`,
+        card3Titulo: `USO MÉDIO DA CPU`,
         card3Valor: mediaCpu,
         card3Unit: qtdBase > 0 ? "%" : "",
-        card3Badge: qtdBase === 0 ? "Sem Dados" : (Number(mediaCpu) >= 70 ? "Carga Alta" : "Carga Normal"),
+        card3Badge: qtdBase === 0 ? "Sem Dados" : (Number(mediaCpu) >= 70 ? "Carga Alta" : "Normal"),
         card3BadgeClass: Number(mediaCpu) >= 70 ? "carga-alta" : "estavel",
         card3Progress: qtdBase > 0 ? Number(mediaCpu) : 0,
-        card3SubEsq: `Threshold: <strong>80%</strong>`,
-        card3SubDir: `Janela: <strong>${periodo.rotulo}</strong>`,
+        card3SubEsq: `Limite recomendado: 80%`,
+        card3SubDir: "",
 
         // Card 4: Servidores em Alerta no Período
-        card4Titulo: `EM ALERTA (${periodo.rotulo.toUpperCase()})`,
-        card4Valor: `${String(emAlerta).padStart(2, "0")} / ${String(total).padStart(2, "0")} Hosts`,
+        card4Titulo: `SERVIDORES EM ALERTA`,
+        card4Valor: `${String(emAlerta).padStart(2, "0")} / ${String(total).padStart(2, "0")}`,
         card4Badge: `${emAlerta} de ${total}`,
         card4BadgeClass: "contador",
         card4Progress: ((emAlerta / total) * 100),
-        card4SubEsq: `<span style="color:#ef4444;font-weight:600">${criticos} Crítico (&gt;85°C)</span>`,
-        card4SubDir: `<span>${atencao} Atenção</span>`,
+        card4SubEsq: `${criticos} Crítico • ${atencao} Atenção`,
+        card4SubDir: "",
 
         // Banner IET Frota no Período
         ietTitulo: `Índice de Estresse Térmico (${periodo.rotuloLongo})`,
@@ -612,10 +604,8 @@ function responderHistoricoFallback(idServidor, periodo, res) {
         var pData = extrairMetricasPeriodoFallback(srv, periodo.codigo);
 
         var mediaCpuSrv = (pData.seriesCpu.reduce(function (a, b) { return a + b; }, 0) / pData.seriesCpu.length).toFixed(1);
-        var subTemp = pData.duracao85 > 0
-            ? `Acima de 85°C por <strong class="destaque-red">${pData.duracao85} min</strong> (${periodo.rotulo}) • ${srv.host} Pico: <strong class="destaque-red">${pData.tempMax.toFixed(1)}°C</strong>`
-            : `Média ${periodo.rotulo}: <strong>${pData.tempMedia.toFixed(1)}°C</strong> • ${srv.host} Pico: <strong>${pData.tempMax.toFixed(1)}°C</strong> (${pData.picoHora})`;
-        var subCpu = `Pico ${periodo.rotulo}: <strong style="color:#0284c7">${Math.max.apply(null, pData.seriesCpu).toFixed(0)}%</strong> | Média: <strong>${mediaCpuSrv}%</strong> • ${srv.funcao}`;
+        var subTemp = `Média: ${pData.tempMedia.toFixed(1)}°C • Pico: ${pData.tempMax.toFixed(1)}°C`;
+        var subCpu = `Média: ${mediaCpuSrv}% • Pico: ${Math.max.apply(null, pData.seriesCpu).toFixed(0)}%`;
 
         return res.status(200).json({
             modo: "individual",
@@ -628,8 +618,8 @@ function responderHistoricoFallback(idServidor, periodo, res) {
             limiteAlertaCpu: 80,
             picoTemp: pData.tempMax,
             picoCpu: Math.max.apply(null, pData.seriesCpu),
-            tituloTemp: `Histórico de Temperatura: ${srv.host} • ${periodo.rotulo} (°C)`,
-            tituloCpu: `Histórico de CPU: ${srv.host} • ${periodo.rotulo} (%)`,
+            tituloTemp: `Histórico de Temperatura: ${srv.host} (°C)`,
+            tituloCpu: `Histórico de CPU: ${srv.host} (%)`,
             subTempHtml: subTemp,
             subCpuHtml: subCpu
         });
@@ -668,10 +658,10 @@ function responderHistoricoFallback(idServidor, periodo, res) {
         limiteAlertaCpu: 80,
         picoTemp: maiorPicoFrota,
         picoCpu: 92.0,
-        tituloTemp: `Histórico de Temperatura da Frota • ${periodo.rotulo} (°C)`,
-        tituloCpu: `Histórico de CPU da Frota • ${periodo.rotulo} (%)`,
-        subTempHtml: `Média em ${periodo.rotuloLongo}: <strong>${mediaPeriodoTemp}°C</strong> • Pico máximo: <strong class="destaque-red">${maiorPicoFrota.toFixed(1)}°C (SRV-AU03)</strong>`,
-        subCpuHtml: `Média em ${periodo.rotuloLongo}: <strong style="color:#0284c7">${mediaPeriodoCpu}%</strong> • Pico de carga: <strong>92%</strong>`
+        tituloTemp: `Histórico de Temperatura (°C)`,
+        tituloCpu: `Histórico de CPU (%)`,
+        subTempHtml: `Média: ${mediaPeriodoTemp}°C • Pico: ${maiorPicoFrota.toFixed(1)}°C`,
+        subCpuHtml: `Média: ${mediaPeriodoCpu}% • Pico: 92%`
     });
 }
 
@@ -799,8 +789,8 @@ function responderDispersaoFallback(idServidor, periodo, res) {
         periodo: periodo.codigo,
         periodoRotulo: periodo.rotulo,
         subtitulo: srvAlvo
-            ? `Pontos do servidor ${srvAlvo.host} em ${periodo.rotuloLongo}`
-            : `Dispersão da frota em ${periodo.rotuloLongo}`,
+            ? `Correlação carga × temperatura (${srvAlvo.host})`
+            : `Correlação carga × temperatura (${periodo.rotulo})`,
         servidorAlvo: srvAlvo ? srvAlvo.host : null,
         pontos: pontos,
         r2: r2,

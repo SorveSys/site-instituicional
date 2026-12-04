@@ -8,7 +8,9 @@ var caminho_env = ambiente_processo === 'producao' ? '.env' : '.env.dev';
 // A sintaxe do operador ternário é: condição ? valor_se_verdadeiro : valor_se_falso
 
 var path = require("path");
+var { spawn } = require("child_process");
 require("dotenv").config({ path: path.resolve(__dirname, caminho_env) });
+require("dotenv").config({ path: path.resolve(__dirname, ".env.secrets"), override: true });
 
 var express = require("express");
 var cors = require("cors");
@@ -53,6 +55,72 @@ app.use("/usuarios", usuarioRouter);
 app.use("/empresas", empresasRouter);
 app.use("/servidores", servidoresRouter);
 app.use("/termometro", termometroRouter);
+
+app.post("/termometro/relatorio-email", function (req, res) {
+    var python = process.env.PYTHON_EXECUTABLE || (process.platform === "win32" ? "py" : "python3");
+    var script = path.join(__dirname, "scripts", "enviar_relatorio_email.py");
+    var processo = spawn(python, [script], { env: process.env });
+    var stdout = "";
+    var stderr = "";
+    var finalizado = false;
+
+    processo.stdout.setEncoding("utf8").on("data", chunk => { stdout += chunk; });
+    processo.stderr.setEncoding("utf8").on("data", chunk => { stderr += chunk; });
+    processo.on("error", erro => {
+        if (finalizado) return;
+        finalizado = true;
+        console.error("Falha ao iniciar o serviço Python de email:", erro.message);
+        res.status(500).json({ erro: "Não foi possível iniciar o serviço Python. Verifique se o Python está instalado." });
+    });
+    processo.on("close", codigo => {
+        if (finalizado) return;
+        finalizado = true;
+        var resultado;
+        try { resultado = JSON.parse(stdout); } catch (_) { resultado = null; }
+        if (codigo === 0 && resultado && resultado.ok) {
+            return res.json({ ok: true, mensagem: "Relatório enviado por email." });
+        }
+        console.error("Falha ao enviar relatório por email:", stderr || (resultado && resultado.erro) || "erro desconhecido");
+        res.status(502).json({ erro: (resultado && resultado.erro) || "Falha ao enviar relatório por email." });
+    });
+
+    processo.stdin.end(JSON.stringify(req.body || {}));
+});
+
+app.post("/termometro/relatorio-download", function (req, res) {
+    var python = process.env.PYTHON_EXECUTABLE || (process.platform === "win32" ? "py" : "python3");
+    var script = path.join(__dirname, "scripts", "enviar_relatorio_email.py");
+    var processo = spawn(python, [script], { env: process.env });
+    var stdout = "";
+    var stderr = "";
+    var finalizado = false;
+
+    processo.stdout.setEncoding("utf8").on("data", chunk => { stdout += chunk; });
+    processo.stderr.setEncoding("utf8").on("data", chunk => { stderr += chunk; });
+    processo.on("error", erro => {
+        if (finalizado) return;
+        finalizado = true;
+        console.error("Falha ao iniciar o serviço Python para gerar o PDF:", erro.message);
+        res.status(500).json({ erro: "Não foi possível iniciar o serviço Python." });
+    });
+    processo.on("close", codigo => {
+        if (finalizado) return;
+        finalizado = true;
+        var resultado;
+        try { resultado = JSON.parse(stdout); } catch (_) { resultado = null; }
+        if (codigo !== 0 || !resultado || !resultado.ok || !resultado.pdfBase64) {
+            console.error("Falha ao gerar PDF:", stderr || (resultado && resultado.erro) || "erro desconhecido");
+            return res.status(500).json({ erro: (resultado && resultado.erro) || "Falha ao gerar PDF." });
+        }
+        res.set({
+            "Content-Type": "application/pdf",
+            "Content-Disposition": "attachment; filename=relatorio-monitoramento.pdf"
+        });
+        res.send(Buffer.from(resultado.pdfBase64, "base64"));
+    });
+
+    processo.stdin.end(JSON.stringify(Object.assign({}, req.body || {}, { acao: "download" })));
+});
 
 app.listen(PORTA_APP, "0.0.0.0", function () {
     console.log(`
