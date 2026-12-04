@@ -3,6 +3,7 @@ var emailService = require("../services/emailService");
 
 var REGEX_EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 var TAMANHO_MAX_PDF_BYTES = 10 * 1024 * 1024; // 10 MB
+var TAMANHO_MAX_CSV_BYTES = 10 * 1024 * 1024; // 10 MB
 
 var DESCRICAO_TIPO = {
     transito: "Captura de informações",
@@ -171,6 +172,129 @@ function enviarRelatorioPorEmail(req, res) {
         });
 }
 
+function sanitizarNomeArquivoComExtensao(nome, extensao, fallbackBase) {
+    var ext = extensao.startsWith(".") ? extensao.toLowerCase() : "." + extensao.toLowerCase();
+    var base = String(nome || "").trim();
+    if (!base) {
+        base = fallbackBase + ext;
+    }
+    base = base.replace(/[^A-Za-z0-9._-]/g, "_");
+    if (!base.toLowerCase().endsWith(ext)) {
+        base += ext;
+    }
+    return base;
+}
+
+function validarCsvConteudo(csvConteudo) {
+    if (typeof csvConteudo !== "string" || !csvConteudo.trim()) {
+        return { valido: false, mensagem: "O conteúdo do relatório CSV não pôde ser gerado para envio." };
+    }
+
+    var textoComBom = csvConteudo.charCodeAt(0) === 0xFEFF ? csvConteudo : ("\uFEFF" + csvConteudo);
+    var buffer = Buffer.from(textoComBom, "utf8");
+
+    if (buffer.length < 10) {
+        return { valido: false, mensagem: "O arquivo CSV gerado está vazio." };
+    }
+
+    if (buffer.length > TAMANHO_MAX_CSV_BYTES) {
+        return { valido: false, mensagem: "O arquivo CSV excede o limite máximo permitido (10 MB)." };
+    }
+
+    return { valido: true, buffer: buffer };
+}
+
+function enviarRelatorioExecutivoPorEmail(req, res) {
+    var body = req.body || {};
+    var formato = String(body.formato || "").trim().toLowerCase();
+    var nomeArquivoInformado = body.nomeArquivo;
+    var resumo = body.resumo && typeof body.resumo === "object" ? body.resumo : {};
+    var ctx = req.usuarioContexto || {};
+
+    // 1. Validação do destinatário fixo do grupo configurado no ambiente
+    var destinatarioGrupo = emailService.obterDestinatarioGrupo();
+    if (!destinatarioGrupo || destinatarioGrupo.length > 254 || !REGEX_EMAIL.test(destinatarioGrupo)) {
+        return res.status(500).json({
+            sucesso: false,
+            mensagem: "E-mail de destino do grupo não configurado. Defina EMAIL_DESTINATARIO_GRUPO no arquivo .env/.env.dev."
+        });
+    }
+
+    // 2. Validação do formato e conteúdo do relatório (PDF ou CSV)
+    var conteudoBuffer = null;
+    var contentType = "";
+    var nomeArquivo = "";
+    var formatoLabel = "";
+
+    if (formato === "pdf") {
+        var validacaoPdf = validarPdfBase64(body.pdfBase64);
+        if (!validacaoPdf.valido) {
+            return res.status(400).json({
+                sucesso: false,
+                mensagem: validacaoPdf.mensagem
+            });
+        }
+        conteudoBuffer = validacaoPdf.buffer;
+        contentType = "application/pdf";
+        nomeArquivo = sanitizarNomeArquivoComExtensao(nomeArquivoInformado, ".pdf", "sorvesys-overview-executivo");
+        formatoLabel = "PDF";
+    } else if (formato === "csv") {
+        var validacaoCsv = validarCsvConteudo(body.csvConteudo);
+        if (!validacaoCsv.valido) {
+            return res.status(400).json({
+                sucesso: false,
+                mensagem: validacaoCsv.mensagem
+            });
+        }
+        conteudoBuffer = validacaoCsv.buffer;
+        contentType = "text/csv; charset=utf-8";
+        nomeArquivo = sanitizarNomeArquivoComExtensao(nomeArquivoInformado, ".csv", "sorvesys-overview-executivo");
+        formatoLabel = "CSV";
+    } else {
+        return res.status(400).json({
+            sucesso: false,
+            mensagem: "Formato de relatório inválido. Utilize 'pdf' ou 'csv'."
+        });
+    }
+
+    var dadosGestor = {
+        nome: normalizarTextoUtf8(ctx.nome) || "Gestor",
+        email: ctx.email || "Não informado",
+        empresa: normalizarTextoUtf8(ctx.nome_fantasia || ctx.razao_social) || "Não informada"
+    };
+
+    return Promise.resolve()
+        .then(function () {
+            return emailService.enviarRelatorioExecutivo({
+                destinatario: destinatarioGrupo,
+                formato: formatoLabel,
+                nomeArquivo: nomeArquivo,
+                conteudoBuffer: conteudoBuffer,
+                contentType: contentType,
+                gestor: dadosGestor,
+                resumo: resumo
+            });
+        })
+        .then(function (infoEnvio) {
+            return res.status(200).json({
+                sucesso: true,
+                mensagem: "Cópia do relatório " + formatoLabel + " enviada para " + destinatarioGrupo + ".",
+                destinatario: destinatarioGrupo,
+                arquivo: nomeArquivo,
+                messageId: infoEnvio && infoEnvio.messageId ? infoEnvio.messageId : null
+            });
+        })
+        .catch(function (erro) {
+            console.error("Erro ao enviar relatório executivo por e-mail:", erro);
+            var status = erro && erro.statusCode ? erro.statusCode : 500;
+            return res.status(status).json({
+                sucesso: false,
+                mensagem: erro && erro.message ? erro.message : "Não foi possível enviar o relatório executivo por e-mail."
+            });
+        });
+}
+
 module.exports = {
-    enviarRelatorioPorEmail
+    enviarRelatorioPorEmail,
+    enviarRelatorioExecutivoPorEmail
 };
