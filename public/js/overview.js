@@ -488,13 +488,23 @@ function renderAlertas() {
             detalheValor = " — Leitura: " + Number(a.valor).toFixed(1) + unidade;
         }
 
+        var resolvidoEm = "";
+        if (a.dt_resolucao) {
+            var dataResolucao = new Date(a.dt_resolucao);
+            if (!isNaN(dataResolucao.getTime())) {
+                resolvidoEm = formatarDataHoraLocal(dataResolucao);
+            }
+        }
+
         html += '<div class="alerta-item ' + (a.lido ? "lido" : "") + '">' +
             '<span class="alerta-icone ' + a.nivel + '">' + icone + '</span>' +
             '<div class="alerta-corpo">' +
-            '<div class="alerta-linha"><strong>' + escaparHtml(titulo) + '</strong><span class="selo ' + a.nivel + '">' + (ROTULO_NIVEL[a.nivel] || a.categoria) + '</span>' +
+            '<div class="alerta-linha"><strong>' + escaparHtml(titulo) + '</strong><span class="selo ' + a.nivel + '">' + escaparHtml(a.rotulo_nivel || ROTULO_NIVEL[a.nivel] || a.categoria) + '</span>' +
             '<span class="mono ip">' + escaparHtml(a.ip) + '</span></div>' +
             '<p>' + escaparHtml(a.descricao) + escaparHtml(detalheValor) + '</p>' +
-            '<small><img src="' + ICONES + 'ICON-RELOGIO.svg" alt="" class="ico mini">' + escaparHtml(formatarTempoAlerta(a)) + '</small>' +
+            '<small><img src="' + ICONES + 'ICON-RELOGIO.svg" alt="" class="ico mini">' + escaparHtml(formatarTempoAlerta(a)) +
+            (a.status ? ' • ' + escaparHtml(a.status) : "") +
+            (resolvidoEm ? ' • Resolvido em ' + escaparHtml(resolvidoEm) : "") + '</small>' +
             '</div>' +
             '<button class="btn-detalhes" onclick="abrirDashboard(' + Number(a.id_servidor) + ')">Ver Detalhes</button>' +
             '</div>';

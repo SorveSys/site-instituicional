@@ -3,10 +3,6 @@ DROP DATABASE IF EXISTS sorvesys_db;
 CREATE DATABASE sorvesys_db;
 USE sorvesys_db;
 
-CREATE USER IF NOT EXISTS 'agente_pedagio'@'%' IDENTIFIED BY 'SenhaCaptura123!';
-GRANT SELECT, INSERT ON sorvesys_db.* TO 'agente_pedagio'@'%';
-FLUSH PRIVILEGES;
-
 CREATE TABLE empresa (
     id INT PRIMARY KEY AUTO_INCREMENT,
     nome_fantasia VARCHAR(200) NOT NULL,
@@ -97,11 +93,16 @@ CREATE TABLE alerta (
     descricao VARCHAR(300) NOT NULL,
     status VARCHAR(15) NOT NULL DEFAULT 'Ativo',
     dt_resolucao DATETIME NULL,
+    status VARCHAR(15) NOT NULL DEFAULT 'Ativo',
+    dt_resolucao DATETIME NULL,
     fk_registro INT NOT NULL,
     CONSTRAINT fk_alerta_registro
         FOREIGN KEY (fk_registro)
         REFERENCES registro_monitoramento(id),
     CONSTRAINT chk_categoria_alerta
+        CHECK (categoria IN ('Normal', 'Moderado', 'Critico')),
+    CONSTRAINT chk_status_alerta
+        CHECK (status IN ('Ativo', 'Resolvido'))
         CHECK (categoria IN ('Normal', 'Moderado', 'Critico')),
     CONSTRAINT chk_status_alerta
         CHECK (status IN ('Ativo', 'Resolvido'))
@@ -116,7 +117,9 @@ CREATE TABLE chamado (
     descricao TEXT NOT NULL,
     status_chamado VARCHAR(30) NOT NULL DEFAULT 'TO DO',
     origem VARCHAR(20) NOT NULL DEFAULT 'Manual',
+    origem VARCHAR(20) NOT NULL DEFAULT 'Manual',
     dt_abertura DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    fk_usuario INT NULL,
     fk_usuario INT NULL,
     fk_servidor INT NOT NULL,
     CONSTRAINT fk_chamado_usuario 
@@ -124,6 +127,21 @@ CREATE TABLE chamado (
     CONSTRAINT fk_chamado_servidor 
         FOREIGN KEY (fk_servidor) REFERENCES servidor(id),
     CONSTRAINT chk_motivo_chamado 
+        CHECK (motivo IN ('Inatividade', 'Solicitar Troca', 'Solicitar Análise')),
+    CONSTRAINT chk_origem_chamado
+        CHECK (origem IN ('Manual', 'Automatico'))
+);
+
+CREATE USER IF NOT EXISTS 'agente_pedagio'@'%' IDENTIFIED BY 'SenhaCaptura123!';
+GRANT SELECT, INSERT ON sorvesys_db.* TO 'agente_pedagio'@'%';
+GRANT UPDATE ON sorvesys_db.alerta TO 'agente_pedagio'@'%';
+FLUSH PRIVILEGES;
+
+-- Índices para consultas analíticas e dashboard executiva
+CREATE INDEX idx_rm_config_metrica_dt ON registro_monitoramento (fk_config, fk_metrica, dt_hora DESC);
+CREATE INDEX idx_rm_dt_hora ON registro_monitoramento (dt_hora);
+CREATE INDEX idx_alerta_status_cat_reg ON alerta (status, categoria, fk_registro);
+CREATE INDEX idx_chamado_srv_status ON chamado (fk_servidor, status_chamado, dt_abertura DESC);
         CHECK (motivo IN ('Inatividade', 'Solicitar Troca', 'Solicitar Análise')),
     CONSTRAINT chk_origem_chamado
         CHECK (origem IN ('Manual', 'Automatico'))
@@ -327,6 +345,65 @@ JOIN concessionaria con ON s.fk_concessionaria = con.id
 LEFT JOIN config cfg ON cfg.fk_servidor = s.id
 LEFT JOIN registro_monitoramento rm ON rm.fk_config = cfg.id
 GROUP BY s.id, s.tipo, s.ip, con.nome_praca;
+
+-- view executiva consolidada por praça de pedágio
+CREATE OR REPLACE VIEW vw_resumo_praca_executiva AS
+SELECT
+    con.id AS id_concessionaria,
+    con.nome_praca,
+    con.rodovia,
+    con.km,
+    con.cidade,
+    con.uf,
+    con.fk_empresa,
+    e.nome_fantasia,
+    (SELECT COUNT(*)
+     FROM servidor s_cnt
+     WHERE s_cnt.fk_concessionaria = con.id) AS total_servidores,
+    (SELECT COUNT(*)
+     FROM alerta a
+     JOIN registro_monitoramento rm ON a.fk_registro = rm.id
+     JOIN config cfg ON rm.fk_config = cfg.id
+     JOIN servidor s ON cfg.fk_servidor = s.id
+     WHERE s.fk_concessionaria = con.id
+       AND a.status = 'Ativo'
+       AND a.categoria = 'Critico') AS alertas_criticos_ativos,
+    (SELECT COUNT(*)
+     FROM alerta a
+     JOIN registro_monitoramento rm ON a.fk_registro = rm.id
+     JOIN config cfg ON rm.fk_config = cfg.id
+     JOIN servidor s ON cfg.fk_servidor = s.id
+     WHERE s.fk_concessionaria = con.id
+       AND a.status = 'Ativo'
+       AND a.categoria = 'Moderado') AS alertas_moderados_ativos,
+    (SELECT COUNT(DISTINCT CONCAT(cfg.fk_servidor, '-', cfg.fk_componente))
+     FROM alerta a
+     JOIN registro_monitoramento rm ON a.fk_registro = rm.id
+     JOIN config cfg ON rm.fk_config = cfg.id
+     JOIN servidor s ON cfg.fk_servidor = s.id
+     WHERE s.fk_concessionaria = con.id
+       AND a.status = 'Ativo'
+       AND a.categoria IN ('Critico', 'Moderado')) AS componentes_unicos_afetados,
+    (SELECT ch.chave_jira
+     FROM chamado ch
+     JOIN servidor s ON ch.fk_servidor = s.id
+     WHERE s.fk_concessionaria = con.id
+       AND UPPER(ch.status_chamado) NOT IN ('DONE', 'CONCLUÍDO', 'CONCLUIDO', 'FECHADO')
+     ORDER BY ch.dt_abertura DESC, ch.id DESC
+     LIMIT 1) AS chave_jira_ativa,
+    (SELECT ROUND(
+         CASE
+             WHEN COUNT(*) = 0 THEN NULL
+             ELSE (SUM(CASE WHEN rm.valor >= 1 THEN 1 ELSE 0 END) / COUNT(*)) * 100
+         END, 2)
+     FROM registro_monitoramento rm
+     JOIN config cfg ON rm.fk_config = cfg.id
+     JOIN servidor s ON cfg.fk_servidor = s.id
+     WHERE s.fk_concessionaria = con.id
+       AND rm.fk_metrica = 7
+       AND rm.dt_hora >= NOW() - INTERVAL 24 HOUR) AS disponibilidade_24h_pct
+FROM concessionaria con
+JOIN empresa e ON con.fk_empresa = e.id;
 
 -- view executiva consolidada por praça de pedágio
 CREATE OR REPLACE VIEW vw_resumo_praca_executiva AS

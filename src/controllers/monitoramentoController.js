@@ -115,9 +115,14 @@ function normalizarServidor(row) {
 
 function normalizarAlerta(row) {
     var cat = String(row.categoria || "").toLowerCase();
+    var statusAlerta = String(row.status_alerta || "Ativo");
     var nivel = "atencao";
     if (cat === "critico") nivel = "critico";
     else if (cat === "normal") nivel = "resolvido";
+    if (statusAlerta.toLowerCase() === "resolvido") nivel = "resolvido";
+    var rotuloNivel = statusAlerta.toLowerCase() === "resolvido"
+        ? "Resolvido"
+        : (cat === "normal" ? "Normal" : (cat === "critico" ? "Crítico" : "Atenção"));
 
     var idServidor = Number(row.id_servidor);
     var tipoServidor = String(row.tipo_servidor || "").toLowerCase();
@@ -125,7 +130,10 @@ function normalizarAlerta(row) {
     return {
         id: Number(row.id_alerta),
         categoria: row.categoria,
+        status: statusAlerta,
+        dt_resolucao: row.dt_resolucao || null,
         nivel: nivel,
+        rotulo_nivel: rotuloNivel,
         descricao: row.descricao,
         valor: paraNumero(row.valor),
         dt_hora: row.dt_hora,

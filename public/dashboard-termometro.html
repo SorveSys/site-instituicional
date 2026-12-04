@@ -114,11 +114,10 @@
         <!-- MAIN AREA -->
         <main class="main-area">
 
-            <!-- PAGE HEADER (padrão simples) -->
+            <!-- PAGE HEADER (clean) -->
             <header class="page-header">
                 <div class="page-header-titulo">
-                    <h1>Termômetro de Estresse dos Servidores</h1>
-                    <p>Monitoramento de temperatura e utilização da CPU nos servidores Free Flow</p>
+                    <h1>Estresse Térmico dos Servidores</h1>
                 </div>
                 <div class="page-header-acoes">
                     <span class="atualizado-label">
@@ -150,7 +149,7 @@
                             <button class="chip-servidor critico-destaque" data-id="7" data-host="SRV-AU03" onclick="selecionarServidorChip(7, 'SRV-AU03')">
                                 <span class="chip-dot critico"></span>
                                 <span class="chip-host">SRV-AU03</span>
-                                <span class="chip-badge-temp">92.0°C Crítico</span>
+                                <span class="chip-badge-temp">92°C</span>
                             </button>
                         </div>
                     </div>
@@ -172,22 +171,21 @@
                             <span class="kpi-badge estavel" id="kpi_badge_1">Estável</span>
                         </div>
                         <div class="kpi-value-box">
-                            <span class="kpi-value" id="kpi_val_1">65.4</span>
+                            <span class="kpi-value" id="kpi_val_1">65.7</span>
                             <span class="kpi-unit" id="kpi_unit_1">°C</span>
                         </div>
                         <div class="kpi-progress">
-                            <div class="kpi-progress-bar verde" id="bar_kpi_1" style="width: 65.4%;"></div>
+                            <div class="kpi-progress-bar verde" id="bar_kpi_1" style="width: 65.7%;"></div>
                         </div>
-                        <div class="kpi-subtext-grid">
-                            <span id="kpi_sub_esq_1">Média SP: <strong>62.1°C</strong></span>
-                            <span id="kpi_sub_dir_1">Base: <strong>8 Hosts</strong></span>
+                        <div class="kpi-subtext">
+                            <span id="kpi_sub_esq_1">8 servidores monitorados</span>
                         </div>
                     </div>
 
                     <!-- KPI 2 -->
                     <div class="kpi-card">
                         <div class="kpi-header">
-                            <span class="kpi-title" id="kpi_title_2">TEMP. MÁXIMA DETECTADA</span>
+                            <span class="kpi-title" id="kpi_title_2">TEMP. MÁXIMA</span>
                             <span class="kpi-badge critico" id="kpi_badge_2">Crítico</span>
                         </div>
                         <div class="kpi-value-box">
@@ -197,28 +195,26 @@
                         <div class="kpi-progress">
                             <div class="kpi-progress-bar vermelho" id="bar_kpi_2" style="width: 92.0%;"></div>
                         </div>
-                        <div class="kpi-subtext-grid">
-                            <span id="kpi_sub_esq_2">Pico: <strong>14:00</strong></span>
-                            <span id="kpi_sub_dir_2">Host: <strong style="color:#ef4444">SRV-AU03</strong></span>
+                        <div class="kpi-subtext">
+                            <span id="kpi_sub_esq_2">SRV-AU03 • 14:00</span>
                         </div>
                     </div>
 
                     <!-- KPI 3 -->
                     <div class="kpi-card">
                         <div class="kpi-header">
-                            <span class="kpi-title" id="kpi_title_3">USO MÉDIO CPU TOTAL</span>
-                            <span class="kpi-badge carga-alta" id="kpi_badge_3">Carga Alta</span>
+                            <span class="kpi-title" id="kpi_title_3">USO MÉDIO DA CPU</span>
+                            <span class="kpi-badge estavel" id="kpi_badge_3">Normal</span>
                         </div>
                         <div class="kpi-value-box">
-                            <span class="kpi-value" id="kpi_val_3">71.8</span>
+                            <span class="kpi-value" id="kpi_val_3">59.0</span>
                             <span class="kpi-unit" id="kpi_unit_3">%</span>
                         </div>
                         <div class="kpi-progress">
-                            <div class="kpi-progress-bar laranja" id="bar_kpi_3" style="width: 71.8%;"></div>
+                            <div class="kpi-progress-bar laranja" id="bar_kpi_3" style="width: 59.0%;"></div>
                         </div>
-                        <div class="kpi-subtext-grid">
-                            <span id="kpi_sub_esq_3">Threshold: <strong>80%</strong></span>
-                            <span id="kpi_sub_dir_3">Impacto: <strong>Leitura OCR</strong></span>
+                        <div class="kpi-subtext">
+                            <span id="kpi_sub_esq_3">Limite recomendado: 80%</span>
                         </div>
                     </div>
 
@@ -226,63 +222,31 @@
                     <div class="kpi-card">
                         <div class="kpi-header">
                             <span class="kpi-title" id="kpi_title_4">SERVIDORES EM ALERTA</span>
-                            <span class="kpi-badge contador" id="kpi_badge_4">2 de 8</span>
+                            <span class="kpi-badge contador" id="kpi_badge_4">3 de 8</span>
                         </div>
                         <div class="kpi-value-box">
-                            <span class="kpi-value" id="kpi_val_4">02 / 08 Ativos</span>
+                            <span class="kpi-value" id="kpi_val_4">03 / 08</span>
                             <span class="kpi-unit" id="kpi_unit_4" style="display:none"></span>
                         </div>
                         <div class="kpi-progress">
-                            <div class="kpi-progress-bar ambar" id="bar_kpi_4" style="width: 25%;"></div>
+                            <div class="kpi-progress-bar ambar" id="bar_kpi_4" style="width: 37.5%;"></div>
                         </div>
-                        <div class="kpi-subtext-grid">
-                            <span id="kpi_sub_esq_4"><span style="color:#ef4444;font-weight:600">1 Crítico (&gt;85°C)</span></span>
-                            <span id="kpi_sub_dir_4">1 Atenção</span>
+                        <div class="kpi-subtext">
+                            <span id="kpi_sub_esq_4">1 Crítico • 2 Atenção</span>
                         </div>
                     </div>
                 </div>
 
-                <!-- CONSOLIDATED IET BAR BANNER -->
-                <div class="iet-card">
-                    <div class="iet-header">
-                        <div class="iet-title">
-                            <span id="iet_titulo">Índice de Estresse Térmico Consolidado (IET)</span>
-                            <span class="iet-subinfo" id="iet_subinfo">• 8 Dispositivos Rack FreeFlow P1/P2/P3</span>
-                        </div>
-                        <div class="iet-legend" id="iet_legend">
-                            <div class="iet-legend-item">
-                                <span class="legend-dot verde"></span>
-                                <span id="iet_txt_normal">Normal (&lt;70°C): 5 (62.5%)</span>
-                            </div>
-                            <div class="iet-legend-item">
-                                <span class="legend-dot ambar"></span>
-                                <span id="iet_txt_atencao">Atenção (70-85°C): 2 (25.0%)</span>
-                            </div>
-                            <div class="iet-legend-item">
-                                <span class="legend-dot vermelho"></span>
-                                <span id="iet_txt_critico">Crítico (&gt;85°C): 1 (12.5%)</span>
-                            </div>
-                        </div>
-                    </div>
-
-                    <div class="iet-multi-bar" id="iet_bar_container">
-                        <div class="iet-segment normal" id="iet_seg_normal" style="width: 62.5%;"></div>
-                        <div class="iet-segment atencao" id="iet_seg_atencao" style="width: 25.0%;"></div>
-                        <div class="iet-segment critico" id="iet_seg_critico" style="width: 12.5%;"></div>
-                    </div>
-                </div>
-
-                <!-- 2x2 ANALYTICS CHARTS GRID -->
+                <!-- 2x2 ANALYTICS & TABLE GRID -->
                 <div class="charts-grid">
 
-                    <!-- CHART 1: HISTÓRICO DE TEMPERATURA -->
+                    <!-- CARD 1: HISTÓRICO DE TEMPERATURA -->
                     <div class="chart-card">
                         <div class="chart-header">
                             <div class="chart-title-area">
                                 <h3 id="titulo_chart_temp">Histórico de Temperatura (°C)</h3>
                                 <div class="chart-subtitle" id="sub_chart_temp">
-                                    Duração contínua acima de 85°C: <strong class="destaque-red">22 min</strong> •
-                                    SRV-AU03 Pico: <strong class="destaque-red">92.0°C</strong>
+                                    Média: 65.7°C • Pico: 92.0°C
                                 </div>
                             </div>
                         </div>
@@ -291,14 +255,13 @@
                         </div>
                     </div>
 
-                    <!-- CHART 2: HISTÓRICO DE UTILIZAÇÃO DA CPU -->
+                    <!-- CARD 2: HISTÓRICO DE UTILIZAÇÃO DA CPU -->
                     <div class="chart-card">
                         <div class="chart-header">
                             <div class="chart-title-area">
                                 <h3 id="titulo_chart_cpu">Histórico de Utilização da CPU (%)</h3>
                                 <div class="chart-subtitle" id="sub_chart_cpu">
-                                    Pico: <strong style="color:#0284c7">92%</strong> | Média Período:
-                                    <strong>58%</strong> • Carga Total Buffer ANTT
+                                    Média: 59.0% • Pico: 92%
                                 </div>
                             </div>
                         </div>
@@ -307,110 +270,72 @@
                         </div>
                     </div>
 
-                    <!-- CHART 3: DISPERSÃO TEMPERATURA X CPU -->
-                    <div class="chart-card">
+                    <!-- CARD 3: DISPERSÃO TEMPERATURA X CPU -->
+                    <div class="chart-card chart-card-dispersao">
                         <div class="chart-header">
                             <div class="chart-title-area">
-                                <h3>Relação: Temperatura (°C) vs Uso de CPU (%)</h3>
-                                <div class="chart-subtitle">Dispersão multivariada para detecção de anomalia mecânica
-                                </div>
+                                <h3>Temperatura (°C) vs Uso de CPU (%)</h3>
+                                <div class="chart-subtitle" id="sub_chart_disp">Correlação carga × temperatura</div>
                             </div>
                             <div class="chart-header-badges">
                                 <span class="chart-header-badge info" id="disp_r2">R² = +0.89</span>
-                                <span class="chart-header-badge alerta" id="disp_criticos">1 Crítico</span>
                             </div>
                         </div>
-                        <div class="chart-canvas-container">
+                        <div class="chart-canvas-container chart-canvas-dispersao">
                             <canvas id="chart_dispersao"></canvas>
                         </div>
-                        <div class="diagnostico-box">
-                            <div>
-                                <strong>Diagnóstico Preditivo:</strong>
-                                <span id="disp_diagnostico_texto">Ponto isolado SRV-AU03 exibe temperatura
-                                    desproporcional à curva linear de carga. Indicação provável de obstrução mecânica no
-                                    fluxo de ar do Rack P1.</span>
+                    </div>
+
+                    <!-- CARD 4: SERVIDORES MONITORADOS -->
+                    <div class="chart-card table-card" id="tabela_servidores_ancora">
+                        <div class="table-header">
+                            <div class="table-title-area">
+                                <h3>Servidores Monitorados</h3>
+                            </div>
+
+                            <div class="table-search-box">
+                                <svg class="table-search-icon" width="13" height="13" viewBox="0 0 24 24" fill="none"
+                                    stroke="currentColor" stroke-width="2">
+                                    <circle cx="11" cy="11" r="8"></circle>
+                                    <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                                </svg>
+                                <input type="text" id="input_busca_tabela" class="table-search-input"
+                                    placeholder="Buscar servidor...">
+                            </div>
+                        </div>
+
+                        <div class="custom-table-wrapper">
+                            <table class="custom-table">
+                                <thead>
+                                    <tr>
+                                        <th>Servidor</th>
+                                        <th>Temp.</th>
+                                        <th>CPU</th>
+                                        <th>Status</th>
+                                        <th>Ações</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="tbody_servidores">
+                                    <!-- Inserido dinamicamente via JS -->
+                                </tbody>
+                            </table>
+                        </div>
+
+                        <div class="table-footer">
+                            <span class="table-info" id="tabela_mostrando_info">
+                                Mostrando <strong id="contador_mostrados">4</strong> de <strong id="contador_total">8</strong> servidores
+                            </span>
+                            <div class="pagination" id="paginacao_tabela">
+                                <button class="page-btn" id="btn_pag_anterior" disabled>Anterior</button>
+                                <button class="page-btn active" id="btn_pag_1">1</button>
+                                <button class="page-btn" id="btn_pag_proxima" disabled>Próxima</button>
                             </div>
                         </div>
                     </div>
 
-                    <!-- CHART 4: RANKING TÉRMICO -->
-                    <div class="chart-card">
-                        <div class="chart-header">
-                            <div class="chart-title-area">
-                                <h3>Ranking Térmico por Servidor</h3>
-                                <div class="chart-subtitle">Ordenação decrescente de temperatura</div>
-                            </div>
-                            <span class="chart-header-badge info">Top 5 Hosts</span>
-                        </div>
-                        <div class="ranking-list" id="ranking_container">
-                            <!-- Inserido dinamicamente via JS -->
-                        </div>
-                        <div class="ranking-footer">
-                            <span id="ranking_ambiente">Rack P1: 22.5°C Ambiente</span>
-                            <a href="#tabela_servidores_ancora">Ver 8 Hosts »</a>
-                        </div>
-                    </div>
-
-                </div>
-
-                <!-- INDIVIDUAL SERVERS TABLE -->
-                <div class="table-card" id="tabela_servidores_ancora">
-                    <div class="table-header">
-                        <div class="table-title-area">
-                            <h3>Situação Individual dos Servidores e Ações Recomendadas</h3>
-                            <div class="table-subtitle">Sensores de hardware via IPMI v2.0 e agente local SorveSys</div>
-                        </div>
-
-                        <div class="table-search-box">
-                            <svg class="table-search-icon" width="13" height="13" viewBox="0 0 24 24" fill="none"
-                                stroke="currentColor" stroke-width="2">
-                                <circle cx="11" cy="11" r="8"></circle>
-                                <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
-                            </svg>
-                            <input type="text" id="input_busca_tabela" class="table-search-input"
-                                placeholder="Filtrar por host, IP ou função...">
-                        </div>
-                    </div>
-
-                    <div class="custom-table-wrapper">
-                        <table class="custom-table">
-                            <thead>
-                                <tr>
-                                    <th>Servidor / Função</th>
-                                    <th>IP / Praça</th>
-                                    <th>Temp. Atual</th>
-                                    <th>CPU (%)</th>
-                                    <th>Ventoinha</th>
-                                    <th>Latência CCO</th>
-                                    <th>Status Térmico</th>
-                                    <th>Ações Imediatas</th>
-                                </tr>
-                            </thead>
-                            <tbody id="tbody_servidores">
-                                <!-- Inserido dinamicamente via JS -->
-                            </tbody>
-                        </table>
-                    </div>
-
-                    <div class="table-footer">
-                        <span class="table-info" id="tabela_mostrando_info">
-                            Mostrando <strong id="contador_mostrados">6</strong> de <strong id="contador_total">6</strong> servidores monitorados
-                        </span>
-                        <div class="pagination" id="paginacao_tabela">
-                            <button class="page-btn" id="btn_pag_anterior" disabled>Anterior</button>
-                            <button class="page-btn active" id="btn_pag_1">1</button>
-                            <button class="page-btn" id="btn_pag_proxima" disabled>Próxima</button>
-                        </div>
-                    </div>
                 </div>
 
             </div>
-
-            <!-- LEGAL FOOTER -->
-            <footer class="legal-footer">
-                <span>SorveSys NOC System v2.4.2 - Regulamentação Rodoviária (Portaria nº 162/2026)</span>
-                <span>Polling: IPMI v2.0 / SNMP Trap v3 - 5000ms</span>
-            </footer>
 
         </main>
     </div>

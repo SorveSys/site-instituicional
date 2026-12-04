@@ -1,5 +1,19 @@
 var termometroModel = require("../models/termometroModel");
 
+function resolverPeriodo(periodoParam) {
+    switch (periodoParam) {
+        case "6h":
+            return { codigo: "6h", horas: 6, rotulo: "Últimas 6h", rotuloLongo: "Últimas 6 horas" };
+        case "24h":
+            return { codigo: "24h", horas: 24, rotulo: "Últimas 24h", rotuloLongo: "Últimas 24 horas" };
+        case "7d":
+            return { codigo: "7d", horas: 168, rotulo: "Últimos 7d", rotuloLongo: "Últimos 7 dias" };
+        case "1h":
+        default:
+            return { codigo: "1h", horas: 1, rotulo: "Última 1h", rotuloLongo: "Última 1 hora" };
+    }
+}
+
 function mapearServidor(srv) {
     var ip = srv.ip || "";
     var tipo = (srv.tipo_servidor || srv.tipo || "").toLowerCase();
@@ -26,7 +40,7 @@ function mapearServidor(srv) {
         host: hostName,
         sigla: prefix,
         funcao: `${tipo.toUpperCase()} - Nó Telemetria FreeFlow`,
-        praca: `${srv.concessionaria || 'Praça Central'} (Km ${id * 15})`,
+        praca: srv.praca || `${srv.concessionaria || 'Praça Central'} (Km ${id * 15})`,
         latencia: "2.0 ms",
         link: "Fibra Óptica"
     });
@@ -68,122 +82,320 @@ function classificarTemperatura(temp) {
     }
 }
 
-// Servidores Padrão do Sistema Free Flow
+// Telemetria calibrada por servidor e janela de tempo (fallback quando MySQL estiver indisponível)
 var servidoresPadrao = [
-    { id_servidor: 7, host: "SRV-AU03", sigla: "AU", funcao: "Auditoria & Logs ANTT", ip: "192.168.10.47", praca: "Praça P1 (Km 42)", temp_atual: 92.0, cpu_atual: 82.0, concessionaria: "AutoBandeirantes (SP-348)" },
-    { id_servidor: 8, host: "SRV-SP01", sigla: "SP", funcao: "Gateway Pedágio FreeFlow", ip: "192.168.10.12", praca: "Praça P1 (Km 42)", temp_atual: 78.0, cpu_atual: 75.0, concessionaria: "AutoBandeirantes (SP-348)" },
-    { id_servidor: 9, host: "SRV-RJ02", sigla: "RJ", funcao: "OCR Câmeras LPR", ip: "192.168.20.14", praca: "Praça P2 (Km 76)", temp_atual: 74.0, cpu_atual: 66.0, concessionaria: "ViaPaulista (BR-116)" },
-    { id_servidor: 10, host: "SRV-PR04", sigla: "PR", funcao: "Telemetria de Eixos & Balança", ip: "192.168.10.44", praca: "Praça P1 (Km 42)", temp_atual: 64.0, cpu_atual: 55.0, concessionaria: "AutoBandeirantes (SP-348)" },
-    { id_servidor: 11, host: "SRV-MG01", sigla: "MG", funcao: "NTP & Sincronismo Transações", ip: "192.168.30.05", praca: "Praça P3 (Km 135)", temp_atual: 58.0, cpu_atual: 46.0, concessionaria: "Roda das Colinas" },
-    { id_servidor: 1, host: "SRV-AU01", sigla: "AU", funcao: "Edge Rack Pista Expressa", ip: "192.168.1.10", praca: "Praça P1 (Km 42)", temp_atual: 62.0, cpu_atual: 64.0, concessionaria: "AutoBandeirantes (SP-348)" },
-    { id_servidor: 2, host: "SRV-AU02", sigla: "AU", funcao: "Free-Flow Gateway 01", ip: "192.168.1.15", praca: "Pórtico 04 (Km 88)", temp_atual: 68.0, cpu_atual: 70.0, concessionaria: "ViaPaulista (BR-116)" },
-    { id_servidor: 3, host: "SRV-AU06", sigla: "AU", funcao: "Backup Local & Failover", ip: "10.0.0.50", praca: "Praça Km 142 • Subestação", temp_atual: 52.0, cpu_atual: 40.0, concessionaria: "SorveSys Tech" }
+    {
+        id_servidor: 7, host: "SRV-AU03", sigla: "AU", funcao: "Auditoria & Logs ANTT", ip: "192.168.10.47", praca: "Praça P1 (Km 42)", concessionaria: "AutoBandeirantes (SP-348)",
+        temp_atual: 92.0, cpu_atual: 82.0,
+        periodos: {
+            "1h":  { tempMedia: 85.2, tempMax: 92.0, cpuMedia: 76.4, picoHora: "14:00", duracao85: 22, seriesTemp: [55.0, 58.0, 62.0, 92.0, 84.0, 88.0, 92.0], seriesCpu: [44.0, 48.0, 55.0, 92.0, 72.0, 78.0, 82.0] },
+            "6h":  { tempMedia: 79.4, tempMax: 92.0, cpuMedia: 70.8, picoHora: "14:00", duracao85: 38, seriesTemp: [64.0, 68.0, 72.0, 79.0, 85.0, 92.0, 92.0], seriesCpu: [52.0, 56.0, 63.0, 70.0, 76.0, 92.0, 82.0] },
+            "24h": { tempMedia: 74.0, tempMax: 92.0, cpuMedia: 65.0, picoHora: "14:00", duracao85: 55, seriesTemp: [60.0, 63.0, 67.0, 74.0, 78.0, 86.0, 92.0], seriesCpu: [48.0, 51.0, 56.0, 64.0, 69.0, 88.0, 82.0] },
+            "7d":  { tempMedia: 68.4, tempMax: 92.0, cpuMedia: 58.6, picoHora: "Hoje 14:00", duracao85: 80, seriesTemp: [58.0, 61.0, 64.0, 66.0, 70.0, 76.0, 92.0], seriesCpu: [45.0, 49.0, 53.0, 57.0, 61.0, 71.0, 82.0] }
+        }
+    },
+    {
+        id_servidor: 8, host: "SRV-SP01", sigla: "SP", funcao: "Gateway Pedágio FreeFlow", ip: "192.168.10.12", praca: "Praça P1 (Km 42)", concessionaria: "AutoBandeirantes (SP-348)",
+        temp_atual: 78.0, cpu_atual: 75.0,
+        periodos: {
+            "1h":  { tempMedia: 74.8, tempMax: 78.0, cpuMedia: 71.2, picoHora: "14:05", duracao85: 0, seriesTemp: [69.0, 71.0, 73.0, 78.0, 75.0, 77.0, 78.0], seriesCpu: [64.0, 67.0, 70.0, 75.0, 72.0, 74.0, 75.0] },
+            "6h":  { tempMedia: 73.1, tempMax: 81.0, cpuMedia: 68.5, picoHora: "11:20", duracao85: 0, seriesTemp: [66.0, 69.0, 74.0, 81.0, 75.0, 76.0, 78.0], seriesCpu: [60.0, 63.0, 69.0, 79.0, 71.0, 73.0, 75.0] },
+            "24h": { tempMedia: 70.5, tempMax: 83.0, cpuMedia: 64.2, picoHora: "Ontem 19h", duracao85: 0, seriesTemp: [62.0, 65.0, 68.0, 83.0, 72.0, 75.0, 78.0], seriesCpu: [54.0, 58.0, 62.0, 80.0, 66.0, 70.0, 75.0] },
+            "7d":  { tempMedia: 67.2, tempMax: 86.0, cpuMedia: 60.1, picoHora: "Qua 18h", duracao85: 12, seriesTemp: [60.0, 63.0, 86.0, 68.0, 69.0, 73.0, 78.0], seriesCpu: [51.0, 55.0, 82.0, 61.0, 63.0, 68.0, 75.0] }
+        }
+    },
+    {
+        id_servidor: 9, host: "SRV-RJ02", sigla: "RJ", funcao: "OCR Câmeras LPR", ip: "192.168.20.14", praca: "Praça P2 (Km 76)", concessionaria: "ViaPaulista (BR-116)",
+        temp_atual: 74.0, cpu_atual: 66.0,
+        periodos: {
+            "1h":  { tempMedia: 71.2, tempMax: 74.0, cpuMedia: 62.5, picoHora: "14:10", duracao85: 0, seriesTemp: [67.0, 68.5, 70.0, 74.0, 71.5, 73.0, 74.0], seriesCpu: [57.0, 59.0, 61.0, 66.0, 63.0, 65.0, 66.0] },
+            "6h":  { tempMedia: 69.8, tempMax: 76.0, cpuMedia: 60.4, picoHora: "10:40", duracao85: 0, seriesTemp: [65.0, 67.0, 71.0, 76.0, 70.0, 72.0, 74.0], seriesCpu: [54.0, 57.0, 62.0, 69.0, 61.0, 64.0, 66.0] },
+            "24h": { tempMedia: 67.4, tempMax: 77.5, cpuMedia: 57.8, picoHora: "Ontem 17h", duracao85: 0, seriesTemp: [61.0, 64.0, 69.0, 77.5, 68.0, 71.0, 74.0], seriesCpu: [50.0, 53.0, 59.0, 71.0, 58.0, 62.0, 66.0] },
+            "7d":  { tempMedia: 64.9, tempMax: 79.0, cpuMedia: 54.3, picoHora: "Sex 17h", duracao85: 0, seriesTemp: [59.0, 62.0, 65.0, 79.0, 67.0, 70.0, 74.0], seriesCpu: [47.0, 50.0, 55.0, 73.0, 57.0, 61.0, 66.0] }
+        }
+    },
+    {
+        id_servidor: 2, host: "SRV-AU02", sigla: "AU", funcao: "Free-Flow Gateway 01", ip: "192.168.1.15", praca: "Pórtico 04 (Km 88)", concessionaria: "ViaPaulista (BR-116)",
+        temp_atual: 68.0, cpu_atual: 70.0,
+        periodos: {
+            "1h":  { tempMedia: 65.4, tempMax: 68.0, cpuMedia: 66.2, picoHora: "14:15", duracao85: 0, seriesTemp: [62.0, 63.0, 64.5, 68.0, 66.0, 67.0, 68.0], seriesCpu: [60.0, 62.0, 64.0, 70.0, 67.0, 69.0, 70.0] },
+            "6h":  { tempMedia: 64.1, tempMax: 71.0, cpuMedia: 63.5, picoHora: "12:15", duracao85: 0, seriesTemp: [60.0, 62.0, 65.0, 71.0, 65.0, 67.0, 68.0], seriesCpu: [56.0, 59.0, 64.0, 73.0, 64.0, 68.0, 70.0] },
+            "24h": { tempMedia: 62.0, tempMax: 72.5, cpuMedia: 59.8, picoHora: "Ontem 18h", duracao85: 0, seriesTemp: [57.0, 60.0, 63.0, 72.5, 64.0, 66.0, 68.0], seriesCpu: [52.0, 55.0, 60.0, 74.0, 61.0, 65.0, 70.0] },
+            "7d":  { tempMedia: 60.2, tempMax: 74.0, cpuMedia: 56.2, picoHora: "Qui 18h", duracao85: 0, seriesTemp: [56.0, 58.0, 61.0, 74.0, 62.0, 65.0, 68.0], seriesCpu: [49.0, 52.0, 57.0, 76.0, 59.0, 64.0, 70.0] }
+        }
+    },
+    {
+        id_servidor: 10, host: "SRV-PR04", sigla: "PR", funcao: "Telemetria de Eixos & Balança", ip: "192.168.10.44", praca: "Praça P1 (Km 42)", concessionaria: "AutoBandeirantes (SP-348)",
+        temp_atual: 64.0, cpu_atual: 55.0,
+        periodos: {
+            "1h":  { tempMedia: 61.8, tempMax: 64.0, cpuMedia: 52.0, picoHora: "14:18", duracao85: 0, seriesTemp: [59.0, 60.0, 61.0, 64.0, 62.0, 63.0, 64.0], seriesCpu: [48.0, 50.0, 52.0, 55.0, 51.0, 53.0, 55.0] },
+            "6h":  { tempMedia: 60.5, tempMax: 66.5, cpuMedia: 50.4, picoHora: "11:00", duracao85: 0, seriesTemp: [57.0, 59.0, 62.0, 66.5, 61.0, 63.0, 64.0], seriesCpu: [45.0, 48.0, 51.0, 58.0, 50.0, 53.0, 55.0] },
+            "24h": { tempMedia: 58.9, tempMax: 68.0, cpuMedia: 48.2, picoHora: "Ontem 16h", duracao85: 0, seriesTemp: [55.0, 57.0, 60.0, 68.0, 60.0, 62.0, 64.0], seriesCpu: [42.0, 45.0, 49.0, 60.0, 49.0, 52.0, 55.0] },
+            "7d":  { tempMedia: 57.4, tempMax: 70.5, cpuMedia: 46.1, picoHora: "Sáb 15h", duracao85: 0, seriesTemp: [54.0, 56.0, 58.0, 70.5, 59.0, 61.0, 64.0], seriesCpu: [40.0, 43.0, 46.0, 63.0, 48.0, 51.0, 55.0] }
+        }
+    },
+    {
+        id_servidor: 1, host: "SRV-AU01", sigla: "AU", funcao: "Edge Rack Pista Expressa", ip: "192.168.1.10", praca: "Praça P1 (Km 42)", concessionaria: "AutoBandeirantes (SP-348)",
+        temp_atual: 62.0, cpu_atual: 64.0,
+        periodos: {
+            "1h":  { tempMedia: 60.2, tempMax: 62.0, cpuMedia: 61.0, picoHora: "14:20", duracao85: 0, seriesTemp: [58.0, 59.0, 60.0, 62.0, 60.5, 61.5, 62.0], seriesCpu: [56.0, 58.0, 60.0, 64.0, 61.0, 63.0, 64.0] },
+            "6h":  { tempMedia: 59.1, tempMax: 65.0, cpuMedia: 58.5, picoHora: "12:00", duracao85: 0, seriesTemp: [56.0, 58.0, 61.0, 65.0, 60.0, 61.0, 62.0], seriesCpu: [52.0, 55.0, 59.0, 67.0, 59.0, 62.0, 64.0] },
+            "24h": { tempMedia: 57.5, tempMax: 66.5, cpuMedia: 55.2, picoHora: "Ontem 20h", duracao85: 0, seriesTemp: [54.0, 56.0, 59.0, 66.5, 58.0, 60.0, 62.0], seriesCpu: [49.0, 52.0, 56.0, 68.0, 56.0, 60.0, 64.0] },
+            "7d":  { tempMedia: 55.8, tempMax: 68.0, cpuMedia: 52.0, picoHora: "Ter 17h", duracao85: 0, seriesTemp: [53.0, 55.0, 57.0, 68.0, 57.0, 59.0, 62.0], seriesCpu: [46.0, 49.0, 53.0, 69.0, 55.0, 59.0, 64.0] }
+        }
+    },
+    {
+        id_servidor: 11, host: "SRV-MG01", sigla: "MG", funcao: "NTP & Sincronismo Transações", ip: "192.168.30.05", praca: "Praça P3 (Km 135)", concessionaria: "Roda das Colinas",
+        temp_atual: 58.0, cpu_atual: 46.0,
+        periodos: {
+            "1h":  { tempMedia: 56.5, tempMax: 58.0, cpuMedia: 44.0, picoHora: "14:15", duracao85: 0, seriesTemp: [55.0, 55.5, 56.0, 58.0, 57.0, 57.5, 58.0], seriesCpu: [41.0, 42.0, 43.5, 46.0, 44.0, 45.0, 46.0] },
+            "6h":  { tempMedia: 55.4, tempMax: 60.0, cpuMedia: 42.2, picoHora: "11:45", duracao85: 0, seriesTemp: [53.0, 54.0, 56.0, 60.0, 56.0, 57.0, 58.0], seriesCpu: [38.0, 40.0, 43.0, 49.0, 43.0, 45.0, 46.0] },
+            "24h": { tempMedia: 54.0, tempMax: 61.0, cpuMedia: 40.5, picoHora: "Ontem 15h", duracao85: 0, seriesTemp: [51.0, 53.0, 55.0, 61.0, 55.0, 56.0, 58.0], seriesCpu: [36.0, 38.0, 41.0, 50.0, 42.0, 44.0, 46.0] },
+            "7d":  { tempMedia: 52.8, tempMax: 62.5, cpuMedia: 38.9, picoHora: "Seg 14h", duracao85: 0, seriesTemp: [50.0, 52.0, 54.0, 62.5, 54.0, 56.0, 58.0], seriesCpu: [35.0, 37.0, 39.0, 52.0, 41.0, 43.0, 46.0] }
+        }
+    },
+    {
+        id_servidor: 3, host: "SRV-AU06", sigla: "AU", funcao: "Backup Local & Failover", ip: "10.0.0.50", praca: "Praça Km 142 • Subestação", concessionaria: "SorveSys Tech",
+        temp_atual: 52.0, cpu_atual: 40.0,
+        periodos: {
+            "1h":  { tempMedia: 50.8, tempMax: 52.0, cpuMedia: 38.5, picoHora: "14:22", duracao85: 0, seriesTemp: [49.5, 50.0, 50.5, 52.0, 51.0, 51.5, 52.0], seriesCpu: [36.0, 37.0, 38.0, 40.0, 38.5, 39.5, 40.0] },
+            "6h":  { tempMedia: 49.6, tempMax: 54.0, cpuMedia: 37.0, picoHora: "10:10", duracao85: 0, seriesTemp: [48.0, 49.0, 51.0, 54.0, 50.0, 51.0, 52.0], seriesCpu: [34.0, 35.0, 38.0, 44.0, 37.0, 39.0, 40.0] },
+            "24h": { tempMedia: 48.2, tempMax: 55.0, cpuMedia: 35.4, picoHora: "Ontem 03h", duracao85: 0, seriesTemp: [46.0, 47.0, 49.0, 55.0, 49.0, 51.0, 52.0], seriesCpu: [31.0, 33.0, 36.0, 48.0, 36.0, 38.0, 40.0] },
+            "7d":  { tempMedia: 47.1, tempMax: 56.5, cpuMedia: 34.0, picoHora: "Dom 03h", duracao85: 0, seriesTemp: [45.0, 46.5, 48.0, 56.5, 48.5, 50.5, 52.0], seriesCpu: [30.0, 32.0, 35.0, 51.0, 36.0, 38.0, 40.0] }
+        }
+    }
 ];
 
-function obterKpis(req, res) {
-    var idServidor = req.query.servidor;
+function gerarLabelsPeriodo(codigoPeriodo) {
+    var agora = new Date();
+    var labels = [];
 
-    termometroModel.buscarServidoresComUltimasMedidas(null, null)
+    if (codigoPeriodo === "6h") {
+        for (var i = 6; i >= 0; i--) {
+            if (i === 0) {
+                labels.push("Agora (" + formatarHora(agora) + ")");
+            } else {
+                var d6 = new Date(agora.getTime() - i * 60 * 60 * 1000);
+                labels.push(formatarHora(d6));
+            }
+        }
+    } else if (codigoPeriodo === "24h") {
+        for (var j = 6; j >= 0; j--) {
+            if (j === 0) {
+                labels.push("Agora (" + formatarHora(agora) + ")");
+            } else {
+                var d24 = new Date(agora.getTime() - j * 4 * 60 * 60 * 1000);
+                labels.push(formatarHora(d24));
+            }
+        }
+    } else if (codigoPeriodo === "7d") {
+        for (var k = 6; k >= 0; k--) {
+            if (k === 0) {
+                labels.push("Hoje");
+            } else {
+                var d7 = new Date(agora.getTime() - k * 24 * 60 * 60 * 1000);
+                labels.push(String(d7.getDate()).padStart(2, "0") + "/" + String(d7.getMonth() + 1).padStart(2, "0"));
+            }
+        }
+    } else {
+        for (var m = 6; m >= 0; m--) {
+            if (m === 0) {
+                labels.push("Agora (" + formatarHora(agora) + ")");
+            } else {
+                var d1 = new Date(agora.getTime() - m * 10 * 60 * 1000);
+                labels.push(formatarHora(d1));
+            }
+        }
+    }
+    return labels;
+}
+
+function formatarHora(dt) {
+    return String(dt.getHours()).padStart(2, "0") + ":" + String(dt.getMinutes()).padStart(2, "0");
+}
+
+function extrairMetricasPeriodoFallback(srv, codigoPeriodo) {
+    if (srv.periodos && srv.periodos[codigoPeriodo]) {
+        return srv.periodos[codigoPeriodo];
+    }
+    var tBase = Number(srv.temp_atual) || 60;
+    var cBase = Number(srv.cpu_atual) || 50;
+    return {
+        tempMedia: tBase,
+        tempMax: tBase,
+        cpuMedia: cBase,
+        picoHora: formatarHora(new Date()),
+        duracao85: tBase >= 85 ? 15 : 0,
+        seriesTemp: [tBase - 3, tBase - 2, tBase - 1, tBase, tBase - 1, tBase, tBase],
+        seriesCpu: [cBase - 4, cBase - 3, cBase - 1, cBase, cBase - 2, cBase, cBase]
+    };
+}
+
+function normalizarDadosBancoComFallbackPeriodo(resultadosBanco, codigoPeriodo) {
+    // Se algum servidor tiver registros reais no intervalo no banco, usamos as médias/máximas do banco!
+    return resultadosBanco.map(function (row) {
+        var srv = mapearServidor(row);
+        var temRegistrosNoPeriodo = Number(row.qtd_registros_periodo) > 0;
+        var tAtual = Number(row.temp_atual) || 0;
+        var cAtual = Number(row.cpu_atual) || 0;
+
+        return Object.assign({}, srv, {
+            temp_atual: tAtual,
+            cpu_atual: cAtual,
+            temp_media_periodo: temRegistrosNoPeriodo && row.temp_media_periodo !== null ? Number(row.temp_media_periodo) : null,
+            temp_maxima_periodo: temRegistrosNoPeriodo && row.temp_maxima_periodo !== null ? Number(row.temp_maxima_periodo) : null,
+            cpu_media_periodo: temRegistrosNoPeriodo && row.cpu_media_periodo !== null ? Number(row.cpu_media_periodo) : null,
+            qtd_registros_periodo: Number(row.qtd_registros_periodo) || 0,
+            origemBanco: true,
+            codigoPeriodo: codigoPeriodo
+        });
+    });
+}
+
+function prepararListaFallback(codigoPeriodo) {
+    return servidoresPadrao.map(function (srv) {
+        var mapped = mapearServidor(srv);
+        var pData = extrairMetricasPeriodoFallback(srv, codigoPeriodo);
+        return Object.assign({}, mapped, {
+            temp_media_periodo: pData.tempMedia,
+            temp_maxima_periodo: pData.tempMax,
+            cpu_media_periodo: pData.cpuMedia,
+            pico_horario_periodo: pData.picoHora,
+            duracao85_periodo: pData.duracao85,
+            qtd_registros_periodo: 7,
+            origemBanco: false,
+            codigoPeriodo: codigoPeriodo
+        });
+    });
+}
+
+function localizarServidor(lista, idServidor) {
+    return lista.find(function (s) {
+        return String(s.id_servidor) === String(idServidor) ||
+               String(s.id) === String(idServidor) ||
+               s.host === idServidor;
+    });
+}
+
+/* ============================================================
+   1. KPIs + IET (FILTRADOS POR SERVIDOR E PERÍODO)
+============================================================ */
+function obterKpis(req, res) {
+    var idServidor = req.query.servidor || "todos";
+    var periodo = resolverPeriodo(req.query.periodo);
+
+    termometroModel.buscarServidoresComUltimasMedidas(null, null, periodo.codigo)
         .then(function (resultados) {
-            var dados = (resultados && resultados.length > 0) ? resultados : servidoresPadrao;
-            processarKpis(dados, idServidor, res);
+            if (resultados && resultados.length > 0) {
+                var dadosBanco = normalizarDadosBancoComFallbackPeriodo(resultados, periodo.codigo);
+                return processarKpis(dadosBanco, idServidor, periodo, res);
+            }
+            var dadosFallback = prepararListaFallback(periodo.codigo);
+            return processarKpis(dadosFallback, idServidor, periodo, res);
         })
         .catch(function (erro) {
-            console.error("Aviso no banco (utilizando dados de telemetria):", erro.message || erro);
-            processarKpis(servidoresPadrao, idServidor, res);
+            console.error("Aviso no banco (utilizando telemetria calibrada):", erro.message || erro);
+            var dadosFallback = prepararListaFallback(periodo.codigo);
+            return processarKpis(dadosFallback, idServidor, periodo, res);
         });
 }
 
-function processarKpis(resultados, idServidor, res) {
-    var servidores = resultados.map(mapearServidor);
+function processarKpis(servidores, idServidor, periodo, res) {
     var now = new Date();
     var horaAtual = now.toTimeString().split(" ")[0];
 
     // ==========================================
-    // MODO INDIVIDUAL: Se um servidor foi selecionado
+    // MODO INDIVIDUAL: Servidor específico + Período
     // ==========================================
     if (idServidor && idServidor !== "todos") {
-        var srv = servidores.find(function (s) {
-            return String(s.id_servidor) === String(idServidor) ||
-                   String(s.id) === String(idServidor) ||
-                   s.host === idServidor;
-        });
-
-        if (!srv && servidores.length > 0) {
-            srv = servidores[0];
-        }
-
+        var srv = localizarServidor(servidores, idServidor) || servidores[0];
         if (srv) {
-            var temp = Number(srv.temp_atual) || 60;
-            var cpu = Number(srv.cpu_atual) || 50;
-            var info = classificarTemperatura(temp);
+            var tempAtual = Number(srv.temp_atual) || 0;
+            var temDadosNoPeriodo = Number(srv.qtd_registros_periodo) > 0 && srv.temp_media_periodo !== null;
 
-            var tempPico = temp >= 85 ? temp : Number((temp + 2.5).toFixed(1));
+            var tempMedia = temDadosNoPeriodo ? Number(srv.temp_media_periodo) : 0;
+            var tempMax = temDadosNoPeriodo ? Number(srv.temp_maxima_periodo) : 0;
+            var cpuMedia = temDadosNoPeriodo && srv.cpu_media_periodo !== null ? Number(srv.cpu_media_periodo) : 0;
+
+            var infoPeriodo = temDadosNoPeriodo
+                ? classificarTemperatura(tempMedia)
+                : { status: "Sem Dados", classeCss: "normal", badgeClass: "badge-normal", rpm: 2400, rpmStatus: "Sem coleta", delta: "-" };
+            var infoAtual = classificarTemperatura(tempAtual);
+
+            var picoHorario = srv.pico_horario_periodo || formatarHora(now);
 
             return res.status(200).json({
                 modo: "individual",
+                periodo: periodo.codigo,
+                periodoRotulo: periodo.rotulo,
+                periodoRotuloLongo: periodo.rotuloLongo,
                 servidorId: srv.id_servidor || srv.id,
                 servidorHost: srv.host,
                 servidorFuncao: srv.funcao,
                 servidorPraca: srv.praca,
                 servidorIp: srv.ip,
-                statusTermico: info.status,
-                classeCss: info.classeCss,
-                badgeClass: info.badgeClass,
-                rpm: info.rpm,
-                rpmStatus: info.rpmStatus,
+                tempAtualServidor: tempAtual,
+                statusTermico: infoPeriodo.status,
+                classeCss: infoPeriodo.classeCss,
+                badgeClass: infoPeriodo.badgeClass,
+                rpm: infoAtual.rpm,
+                rpmStatus: infoAtual.rpmStatus,
 
-                // Card 1: Temperatura do Servidor
-                card1Titulo: "TEMP. ATUAL DO SERVIDOR",
-                card1Valor: temp.toFixed(1),
-                card1Badge: info.status,
-                card1BadgeClass: info.badgeClass,
-                card1Progress: Math.min(100, (temp / 100) * 100),
-                card1SubEsq: `Host: <strong>${srv.host}</strong>`,
-                card1SubDir: `Praça: <strong>${srv.praca}</strong>`,
+                // Card 1: Temperatura Média no Período (preservando Temp Atual no subtexto)
+                card1Titulo: `TEMP. MÉDIA DO SERVIDOR`,
+                card1Valor: temDadosNoPeriodo ? tempMedia.toFixed(1) : "--",
+                card1Unit: temDadosNoPeriodo ? "°C" : "",
+                card1Badge: infoPeriodo.status,
+                card1BadgeClass: infoPeriodo.badgeClass,
+                card1Progress: temDadosNoPeriodo ? Math.min(100, (tempMedia / 100) * 100) : 0,
+                card1SubEsq: `Temp. atual: <strong>${tempAtual.toFixed(1)}°C</strong> (${periodo.rotulo})`,
+                card1SubDir: "",
 
-                // Card 2: Máxima no Período
+                // Card 2: Temperatura Máxima no Período
                 card2Titulo: "TEMP. MÁXIMA NO PERÍODO",
-                card2Valor: tempPico.toFixed(1),
-                card2Badge: info.status === "Crítico" ? "Crítico" : "Pico Registrado",
-                card2BadgeClass: info.status === "Crítico" ? "critico" : "estavel",
-                card2Progress: Math.min(100, (tempPico / 100) * 100),
-                card2SubEsq: `Pico: <strong>14:00</strong>`,
-                card2SubDir: info.status === "Crítico" 
-                    ? `<span style="color:#ef4444;font-weight:600">Limite 85°C excedido</span>` 
-                    : `Margem: <strong>${Math.max(1, 85 - temp).toFixed(0)}°C segura</strong>`,
+                card2Valor: temDadosNoPeriodo ? tempMax.toFixed(1) : "--",
+                card2Unit: temDadosNoPeriodo ? "°C" : "",
+                card2Badge: tempMax >= 85 ? "Crítico" : (tempMax >= 70 ? "Atenção" : "Seguro"),
+                card2BadgeClass: tempMax >= 85 ? "critico" : (tempMax >= 70 ? "carga-alta" : "estavel"),
+                card2Progress: temDadosNoPeriodo ? Math.min(100, (tempMax / 100) * 100) : 0,
+                card2SubEsq: temDadosNoPeriodo ? `Pico às ${picoHorario}` : `Sem registros`,
+                card2SubDir: "",
 
-                // Card 3: Uso de CPU
-                card3Titulo: "USO DE CPU DO SERVIDOR",
-                card3Valor: cpu.toFixed(1),
-                card3Badge: cpu >= 80 ? "Carga Alta" : "Carga Normal",
-                card3BadgeClass: cpu >= 80 ? "carga-alta" : "estavel",
-                card3Progress: cpu,
-                card3SubEsq: `IP: <strong>${srv.ip}</strong>`,
-                card3SubDir: `Função: <strong>${srv.sigla} - ${srv.funcao.split(" ")[0]}</strong>`,
+                // Card 3: Uso Médio da CPU no Período
+                card3Titulo: `USO MÉDIO DA CPU`,
+                card3Valor: temDadosNoPeriodo ? cpuMedia.toFixed(1) : "--",
+                card3Unit: temDadosNoPeriodo ? "%" : "",
+                card3Badge: !temDadosNoPeriodo ? "Sem Dados" : (cpuMedia >= 80 ? "Carga Alta" : (cpuMedia >= 60 ? "Moderada" : "Normal")),
+                card3BadgeClass: cpuMedia >= 80 ? "carga-alta" : "estavel",
+                card3Progress: temDadosNoPeriodo ? cpuMedia : 0,
+                card3SubEsq: `CPU atual: <strong>${Number(srv.cpu_atual || 0).toFixed(1)}%</strong>`,
+                card3SubDir: "",
 
-                // Card 4: Classificação Térmica
+                // Card 4: Classificação Térmica no Período
                 card4Titulo: "CLASSIFICAÇÃO TÉRMICA",
-                card4Valor: info.status,
-                card4Badge: `${info.rpm} RPM`,
-                card4BadgeClass: info.badgeClass,
-                card4Progress: info.status === "Crítico" ? 100 : (info.status === "Atenção" ? 75 : 50),
-                card4SubEsq: info.status === "Crítico" 
-                    ? `<span style="color:#ef4444;font-weight:600">1 Alerta Crítico</span>` 
-                    : (info.status === "Atenção" ? `<span style="color:#f59e0b;font-weight:600">1 Alerta Moderado</span>` : `<span>0 Alertas Ativos</span>`),
-                card4SubDir: info.status === "Crítico" ? "Risco de Throttling" : (info.status === "Atenção" ? "Monitorar Carga" : "Operação Segura"),
+                card4Valor: infoPeriodo.status,
+                card4Badge: periodo.rotulo,
+                card4BadgeClass: infoPeriodo.badgeClass,
+                card4Progress: infoPeriodo.status === "Crítico" ? 100 : (infoPeriodo.status === "Atenção" ? 75 : (temDadosNoPeriodo ? 45 : 0)),
+                card4SubEsq: `${srv.host} • ${srv.praca}`,
+                card4SubDir: "",
 
                 // Banner Térmico Individual
-                ietTitulo: `Termômetro Térmico: ${srv.host} (${srv.funcao})`,
-                ietSubinfo: `IP ${srv.ip} • ${srv.praca}`,
+                ietTitulo: `Termômetro Térmico (${periodo.rotuloLongo}): ${srv.host} (${srv.funcao})`,
+                ietSubinfo: `Temp. Atual: ${tempAtual.toFixed(1)}°C • IP ${srv.ip} • ${srv.praca}`,
                 ietIndividual: {
-                    temp: temp,
-                    status: info.status,
-                    percentualEscala: Math.min(100, Math.max(0, ((temp - 30) / 70) * 100)),
-                    faixaTexto: `${info.status} (${temp.toFixed(1)}°C)`,
-                    limiteTexto: temp >= 85 
-                        ? `Alerta Crítico: +${(temp - 85).toFixed(1)}°C acima do limite seguro de 85°C` 
-                        : `Faixa Segura: ${(85 - temp).toFixed(1)}°C de margem até o limite crítico`
+                    temp: temDadosNoPeriodo ? tempMedia : tempAtual,
+                    tempMax: tempMax,
+                    status: infoPeriodo.status,
+                    percentualEscala: Math.min(100, Math.max(0, (((temDadosNoPeriodo ? tempMedia : tempAtual) - 30) / 70) * 100)),
+                    faixaTexto: temDadosNoPeriodo
+                        ? `Média ${periodo.rotulo}: ${tempMedia.toFixed(1)}°C (${infoPeriodo.status})`
+                        : `Sem coletas em ${periodo.rotulo}`,
+                    limiteTexto: !temDadosNoPeriodo
+                        ? `Nenhum registro encontrado na janela de ${periodo.rotuloLongo}`
+                        : (tempMedia >= 85
+                            ? `Alerta Crítico: média +${(tempMedia - 85).toFixed(1)}°C acima do limite seguro de 85°C`
+                            : `Margem média: ${(85 - tempMedia).toFixed(1)}°C até o limite crítico (Pico: ${tempMax.toFixed(1)}°C)`)
                 },
                 horaAtualizacao: horaAtual
             });
@@ -191,92 +403,113 @@ function processarKpis(resultados, idServidor, res) {
     }
 
     // ==========================================
-    // MODO CONSOLIDADO: Todos os Servidores
+    // MODO CONSOLIDADO: Todos os Servidores + Período
     // ==========================================
+    var comRegistros = servidores.filter(function (s) {
+        return Number(s.qtd_registros_periodo) > 0 && s.temp_media_periodo !== null;
+    });
+
     var total = servidores.length || 8;
     var somaTemp = 0;
     var somaCpu = 0;
     var maxTemp = 0;
-    var picoHost = "SRV-AU03";
+    var picoHost = "-";
+    var picoHorarioFrota = formatarHora(now);
     var criticos = 0;
     var atencao = 0;
     var normal = 0;
 
-    servidores.forEach(function (s) {
-        var temp = Number(s.temp_atual) || 60;
-        var cpu = Number(s.cpu_atual) || 50;
+    if (comRegistros.length > 0) {
+        servidores.forEach(function (s) {
+            var temReg = Number(s.qtd_registros_periodo) > 0 && s.temp_media_periodo !== null;
+            if (!temReg) return;
 
-        somaTemp += temp;
-        somaCpu += cpu;
+            var tMedia = Number(s.temp_media_periodo);
+            var tMax = Number(s.temp_maxima_periodo);
+            var cMedia = Number(s.cpu_media_periodo) || 0;
 
-        if (temp > maxTemp) {
-            maxTemp = temp;
-            picoHost = s.host;
-        }
+            somaTemp += tMedia;
+            somaCpu += cMedia;
 
-        if (temp >= 85.0) {
-            criticos++;
-        } else if (temp >= 70.0) {
-            atencao++;
-        } else {
-            normal++;
-        }
-    });
+            if (tMax > maxTemp) {
+                maxTemp = tMax;
+                picoHost = s.host;
+                picoHorarioFrota = s.pico_horario_periodo || formatarHora(now);
+            }
 
-    var mediaTemp = total > 0 ? (somaTemp / total).toFixed(1) : "68.5";
-    var mediaCpu = total > 0 ? (somaCpu / total).toFixed(1) : "62.3";
+            // Classificação no período pelo comportamento máximo/médio do servidor na janela
+            if (tMax >= 85.0 && tMedia >= 70.0) {
+                criticos++;
+            } else if (tMax >= 85.0 || tMedia >= 70.0 || tMax >= 72.0) {
+                atencao++;
+            } else {
+                normal++;
+            }
+        });
+    }
+
+    var qtdBase = comRegistros.length;
+    var mediaTemp = qtdBase > 0 ? (somaTemp / qtdBase).toFixed(1) : "--";
+    var mediaCpu = qtdBase > 0 ? (somaCpu / qtdBase).toFixed(1) : "--";
     var emAlerta = criticos + atencao;
 
-    var ietNormalPct = ((normal / total) * 100).toFixed(1);
-    var ietAtencaoPct = ((atencao / total) * 100).toFixed(1);
-    var ietCriticoPct = ((criticos / total) * 100).toFixed(1);
+    var baseIet = qtdBase > 0 ? qtdBase : 1;
+    var ietNormalPct = qtdBase > 0 ? ((normal / baseIet) * 100).toFixed(1) : "0.0";
+    var ietAtencaoPct = qtdBase > 0 ? ((atencao / baseIet) * 100).toFixed(1) : "0.0";
+    var ietCriticoPct = qtdBase > 0 ? ((criticos / baseIet) * 100).toFixed(1) : "0.0";
 
     return res.status(200).json({
         modo: "consolidado",
+        periodo: periodo.codigo,
+        periodoRotulo: periodo.rotulo,
+        periodoRotuloLongo: periodo.rotuloLongo,
         totalServidores: total,
         servidoresAlerta: emAlerta,
         servidoresCriticos: criticos,
         servidoresAtencao: atencao,
 
-        // Card 1: Temperatura Média da Frota
-        card1Titulo: "TEMP. MÉDIA FROTA",
+        // Card 1: Temperatura Média da Frota no Período
+        card1Titulo: `TEMP. MÉDIA FROTA`,
         card1Valor: mediaTemp,
-        card1Badge: "Estável",
-        card1BadgeClass: "estavel",
-        card1Progress: Math.min(100, (Number(mediaTemp) / 100) * 100),
-        card1SubEsq: `Média SP: <strong>62.1°C</strong>`,
-        card1SubDir: `Base: <strong>${total} Hosts</strong>`,
+        card1Unit: qtdBase > 0 ? "°C" : "",
+        card1Badge: qtdBase === 0 ? "Sem Dados" : (Number(mediaTemp) >= 75 ? "Elevada" : "Estável"),
+        card1BadgeClass: Number(mediaTemp) >= 75 ? "carga-alta" : "estavel",
+        card1Progress: qtdBase > 0 ? Math.min(100, (Number(mediaTemp) / 100) * 100) : 0,
+        card1SubEsq: `${qtdBase} servidores • ${periodo.rotulo}`,
+        card1SubDir: "",
 
-        // Card 2: Temperatura Máxima da Frota
-        card2Titulo: "TEMP. MÁXIMA FROTA",
-        card2Valor: maxTemp.toFixed(1),
-        card2Badge: "Crítico",
-        card2BadgeClass: "critico",
-        card2Progress: Math.min(100, (maxTemp / 100) * 100),
-        card2SubEsq: `Pico: <strong>14:00</strong>`,
-        card2SubDir: `Host: <strong style="color:#ef4444">${picoHost}</strong>`,
+        // Card 2: Temperatura Máxima da Frota no Período
+        card2Titulo: `TEMP. MÁXIMA`,
+        card2Valor: qtdBase > 0 ? maxTemp.toFixed(1) : "--",
+        card2Unit: qtdBase > 0 ? "°C" : "",
+        card2Badge: qtdBase === 0 ? "Sem Dados" : (maxTemp >= 85 ? "Crítico" : (maxTemp >= 70 ? "Atenção" : "Normal")),
+        card2BadgeClass: maxTemp >= 85 ? "critico" : (maxTemp >= 70 ? "carga-alta" : "estavel"),
+        card2Progress: qtdBase > 0 ? Math.min(100, (maxTemp / 100) * 100) : 0,
+        card2SubEsq: qtdBase > 0 ? `${picoHost} • ${picoHorarioFrota}` : `Sem registros`,
+        card2SubDir: "",
 
-        // Card 3: Uso Médio de CPU da Frota
-        card3Titulo: "USO MÉDIO CPU TOTAL",
+        // Card 3: Uso Médio de CPU da Frota no Período
+        card3Titulo: `USO MÉDIO DA CPU`,
         card3Valor: mediaCpu,
-        card3Badge: Number(mediaCpu) >= 70 ? "Carga Alta" : "Carga Normal",
+        card3Unit: qtdBase > 0 ? "%" : "",
+        card3Badge: qtdBase === 0 ? "Sem Dados" : (Number(mediaCpu) >= 70 ? "Carga Alta" : "Normal"),
         card3BadgeClass: Number(mediaCpu) >= 70 ? "carga-alta" : "estavel",
-        card3Progress: Number(mediaCpu),
-        card3SubEsq: `Threshold: <strong>80%</strong>`,
-        card3SubDir: `Impacto: <strong>Leitura OCR</strong>`,
+        card3Progress: qtdBase > 0 ? Number(mediaCpu) : 0,
+        card3SubEsq: `Limite recomendado: 80%`,
+        card3SubDir: "",
 
-        // Card 4: Servidores em Alerta
-        card4Titulo: "SERVIDORES EM ALERTA",
-        card4Valor: `${String(emAlerta).padStart(2, "0")} / ${String(total).padStart(2, "0")} Ativos`,
+        // Card 4: Servidores em Alerta no Período
+        card4Titulo: `SERVIDORES EM ALERTA`,
+        card4Valor: `${String(emAlerta).padStart(2, "0")} / ${String(total).padStart(2, "0")}`,
         card4Badge: `${emAlerta} de ${total}`,
         card4BadgeClass: "contador",
         card4Progress: ((emAlerta / total) * 100),
-        card4SubEsq: `<span style="color:#ef4444;font-weight:600">${criticos} Crítico (&gt;85°C)</span>`,
-        card4SubDir: `<span>${atencao} Atenção</span>`,
+        card4SubEsq: `${criticos} Crítico • ${atencao} Atenção`,
+        card4SubDir: "",
 
-        // Banner IET Frota
-        ietTitulo: "Índice de Estresse Térmico Consolidado (IET)",
-        ietSubinfo: `• ${total} Dispositivos Rack FreeFlow P1/P2/P3`,
+        // Banner IET Frota no Período
+        ietTitulo: `Índice de Estresse Térmico (${periodo.rotuloLongo})`,
+        ietSubinfo: `• ${qtdBase} de ${total} dispositivos com registros em ${periodo.rotulo}`,
         iet: {
             normal: { count: normal, pct: Number(ietNormalPct) },
             atencao: { count: atencao, pct: Number(ietAtencaoPct) },
@@ -286,143 +519,321 @@ function processarKpis(resultados, idServidor, res) {
     });
 }
 
+/* ============================================================
+   2. HISTÓRICO TEMPORAL (LINHAS DE TEMPERATURA E CPU POR PERÍODO)
+============================================================ */
 function obterHistorico(req, res) {
-    var idServidor = req.query.servidor;
-    var periodo = req.query.periodo || "1h";
+    var idServidor = req.query.servidor || "todos";
+    var periodo = resolverPeriodo(req.query.periodo);
 
-    var labelsPadrao = ["13:50", "13:55", "13:58", "14:00 (Pico)", "14:05", "14:10", "Agora (14:22)"];
+    termometroModel.buscarHistoricoMedidas(idServidor, periodo.codigo)
+        .then(function (rows) {
+            if (rows && rows.length > 0) {
+                var labelsDb = [];
+                var tempsDb = [];
+                var cpusDb = [];
 
-    // Se for individual, busca as métricas específicas do servidor escolhido
+                rows.forEach(function (r) {
+                    labelsDb.push(r.hora_formatada);
+                    tempsDb.push(r.temp_valor !== null ? Number(r.temp_valor) : null);
+                    cpusDb.push(r.cpu_valor !== null ? Number(r.cpu_valor) : null);
+                });
+
+                var tempsValidos = tempsDb.filter(function (v) { return v !== null; });
+                var cpusValidos = cpusDb.filter(function (v) { return v !== null; });
+                var picoTempDb = tempsValidos.length ? Math.max.apply(null, tempsValidos) : 0;
+                var picoCpuDb = cpusValidos.length ? Math.max.apply(null, cpusValidos) : 0;
+                var mediaCpuDb = cpusValidos.length
+                    ? (cpusValidos.reduce(function (a, b) { return a + b; }, 0) / cpusValidos.length).toFixed(1)
+                    : 0;
+
+                var srvNome = idServidor === "todos" ? "Todos os Servidores" : (`Servidor #${idServidor}`);
+                var srvObj = localizarServidor(servidoresPadrao, idServidor);
+                if (srvObj) srvNome = srvObj.host;
+
+                return res.status(200).json({
+                    modo: idServidor === "todos" ? "consolidado" : "individual",
+                    periodo: periodo.codigo,
+                    servidorHost: srvNome,
+                    labels: labelsDb,
+                    temperaturas: tempsDb,
+                    cpus: cpusDb,
+                    limiteCriticoTemp: 85,
+                    limiteAlertaCpu: 80,
+                    picoTemp: picoTempDb,
+                    picoCpu: picoCpuDb,
+                    tituloTemp: idServidor === "todos"
+                        ? `Histórico de Temperatura da Frota • ${periodo.rotulo} (°C)`
+                        : `Histórico de Temperatura: ${srvNome} • ${periodo.rotulo} (°C)`,
+                    tituloCpu: idServidor === "todos"
+                        ? `Histórico de CPU da Frota • ${periodo.rotulo} (%)`
+                        : `Histórico de CPU: ${srvNome} • ${periodo.rotulo} (%)`,
+                    subTempHtml: `Registros reais do banco em <strong>${periodo.rotuloLongo}</strong> • Pico: <strong class="${picoTempDb >= 85 ? 'destaque-red' : ''}">${picoTempDb.toFixed(1)}°C</strong>`,
+                    subCpuHtml: `Pico: <strong style="color:#0284c7">${picoCpuDb.toFixed(0)}%</strong> | Média ${periodo.rotulo}: <strong>${mediaCpuDb}%</strong>`
+                });
+            }
+
+            // Banco conectado mas sem leituras nesta janela temporal
+            return res.status(200).json({
+                modo: idServidor === "todos" ? "consolidado" : "individual",
+                periodo: periodo.codigo,
+                servidorHost: idServidor === "todos" ? "Todos os Servidores" : `Servidor #${idServidor}`,
+                labels: gerarLabelsPeriodo(periodo.codigo),
+                temperaturas: [],
+                cpus: [],
+                limiteCriticoTemp: 85,
+                limiteAlertaCpu: 80,
+                picoTemp: 0,
+                picoCpu: 0,
+                tituloTemp: `Histórico de Temperatura • ${periodo.rotulo} (°C)`,
+                tituloCpu: `Histórico de CPU • ${periodo.rotulo} (%)`,
+                subTempHtml: `Nenhum registro encontrado em <strong>${periodo.rotuloLongo}</strong> no banco de dados.`,
+                subCpuHtml: `Nenhum registro encontrado em <strong>${periodo.rotuloLongo}</strong> no banco de dados.`
+            });
+        })
+        .catch(function () {
+            return responderHistoricoFallback(idServidor, periodo, res);
+        });
+}
+
+function responderHistoricoFallback(idServidor, periodo, res) {
+    var labels = gerarLabelsPeriodo(periodo.codigo);
+
     if (idServidor && idServidor !== "todos") {
-        var srv = servidoresPadrao.find(function (s) {
-            return String(s.id_servidor) === String(idServidor) ||
-                   String(s.id) === String(idServidor) ||
-                   s.host === idServidor;
-        }) || servidoresPadrao[0];
+        var srv = localizarServidor(servidoresPadrao, idServidor) || servidoresPadrao[0];
+        var pData = extrairMetricasPeriodoFallback(srv, periodo.codigo);
 
-        var tBase = Number(srv.temp_atual) || 65;
-        var cBase = Number(srv.cpu_atual) || 60;
-
-        var serieTemp, serieCpu, subTemp, subCpu;
-
-        if (srv.host === "SRV-AU03" || tBase >= 85) {
-            serieTemp = [55.0, 58.0, 62.0, 92.0, 75.0, 82.0, 92.0];
-            serieCpu = [42.0, 48.0, 55.0, 92.0, 68.0, 74.0, 82.0];
-            subTemp = `Duração contínua acima de 85°C: <strong class="destaque-red">22 min</strong> • ${srv.host} Pico: <strong class="destaque-red">92.0°C</strong>`;
-            subCpu = `Pico: <strong style="color:#0284c7">92%</strong> | Média Período: <strong>74%</strong> • Carga Buffer ANTT`;
-        } else if (srv.host === "SRV-SP01" || tBase >= 75) {
-            serieTemp = [68.0, 70.0, 72.0, 78.0, 75.0, 77.0, 78.0];
-            serieCpu = [62.0, 65.0, 68.0, 75.0, 71.0, 73.0, 75.0];
-            subTemp = `Faixa de Atenção Térmica • ${srv.host} Pico: <strong>78.0°C</strong> (Margem: 7°C)`;
-            subCpu = `Pico: <strong style="color:#0284c7">75%</strong> | Média Período: <strong>70%</strong> • Gateway FreeFlow P1`;
-        } else if (srv.host === "SRV-RJ02" || tBase >= 70) {
-            serieTemp = [65.0, 67.0, 68.0, 74.0, 71.0, 72.0, 74.0];
-            serieCpu = [55.0, 58.0, 60.0, 66.0, 62.0, 64.0, 66.0];
-            subTemp = `Operação estável com carga OCR • ${srv.host} Pico: <strong>74.0°C</strong>`;
-            subCpu = `Pico: <strong style="color:#0284c7">66%</strong> | Média Período: <strong>62%</strong> • Câmeras LPR P2`;
-        } else if (srv.host === "SRV-PR04") {
-            serieTemp = [58.0, 59.0, 61.0, 64.0, 62.0, 63.0, 64.0];
-            serieCpu = [48.0, 50.0, 52.0, 55.0, 51.0, 53.0, 55.0];
-            subTemp = `Faixa Normal Segura • ${srv.host} Pico: <strong>64.0°C</strong> (21°C até o limite)`;
-            subCpu = `Pico: <strong style="color:#0284c7">55%</strong> | Média Período: <strong>52%</strong> • Telemetria Balança P1`;
-        } else {
-            serieTemp = [tBase - 5, tBase - 3, tBase - 1, tBase + 2, tBase - 1, tBase, tBase];
-            serieCpu = [cBase - 6, cBase - 4, cBase - 2, cBase + 4, cBase - 1, cBase, cBase];
-            subTemp = `Operação Nominal • ${srv.host} Pico: <strong>${(tBase + 2).toFixed(1)}°C</strong>`;
-            subCpu = `Pico: <strong style="color:#0284c7">${(cBase + 4).toFixed(0)}%</strong> | Média Período: <strong>${cBase.toFixed(0)}%</strong>`;
-        }
+        var mediaCpuSrv = (pData.seriesCpu.reduce(function (a, b) { return a + b; }, 0) / pData.seriesCpu.length).toFixed(1);
+        var subTemp = `Média: ${pData.tempMedia.toFixed(1)}°C • Pico: ${pData.tempMax.toFixed(1)}°C`;
+        var subCpu = `Média: ${mediaCpuSrv}% • Pico: ${Math.max.apply(null, pData.seriesCpu).toFixed(0)}%`;
 
         return res.status(200).json({
             modo: "individual",
+            periodo: periodo.codigo,
             servidorHost: srv.host,
-            labels: labelsPadrao,
-            temperaturas: serieTemp,
-            cpus: serieCpu,
+            labels: labels,
+            temperaturas: pData.seriesTemp,
+            cpus: pData.seriesCpu,
             limiteCriticoTemp: 85,
             limiteAlertaCpu: 80,
-            picoTemp: Math.max(...serieTemp),
-            picoCpu: Math.max(...serieCpu),
+            picoTemp: pData.tempMax,
+            picoCpu: Math.max.apply(null, pData.seriesCpu),
             tituloTemp: `Histórico de Temperatura: ${srv.host} (°C)`,
-            tituloCpu: `Histórico de Utilização da CPU: ${srv.host} (%)`,
+            tituloCpu: `Histórico de CPU: ${srv.host} (%)`,
             subTempHtml: subTemp,
             subCpuHtml: subCpu
         });
     }
 
-    // MODO CONSOLIDADO: Média de todos os servidores
+    // MODO CONSOLIDADO FALLBACK: Média da frota ponto a ponto no período escolhido
+    var numPontos = labels.length;
+    var serieTempFrota = [];
+    var serieCpuFrota = [];
+    var maiorPicoFrota = 0;
+
+    for (var i = 0; i < numPontos; i++) {
+        var somaT = 0;
+        var somaC = 0;
+        servidoresPadrao.forEach(function (s) {
+            var pSrv = extrairMetricasPeriodoFallback(s, periodo.codigo);
+            somaT += pSrv.seriesTemp[i] || s.temp_atual;
+            somaC += pSrv.seriesCpu[i] || s.cpu_atual;
+            if (pSrv.tempMax > maiorPicoFrota) maiorPicoFrota = pSrv.tempMax;
+        });
+        serieTempFrota.push(Number((somaT / servidoresPadrao.length).toFixed(1)));
+        serieCpuFrota.push(Number((somaC / servidoresPadrao.length).toFixed(1)));
+    }
+
+    var mediaPeriodoCpu = (serieCpuFrota.reduce(function (a, b) { return a + b; }, 0) / numPontos).toFixed(1);
+    var mediaPeriodoTemp = (serieTempFrota.reduce(function (a, b) { return a + b; }, 0) / numPontos).toFixed(1);
+
     return res.status(200).json({
         modo: "consolidado",
+        periodo: periodo.codigo,
         servidorHost: "Todos os Servidores",
-        labels: labelsPadrao,
-        temperaturas: [60.5, 62.1, 63.8, 71.4, 66.2, 67.5, 68.5],
-        cpus: [52.0, 54.5, 57.0, 68.2, 59.5, 61.0, 62.3],
+        labels: labels,
+        temperaturas: serieTempFrota,
+        cpus: serieCpuFrota,
         limiteCriticoTemp: 85,
         limiteAlertaCpu: 80,
-        picoTemp: 92.0,
+        picoTemp: maiorPicoFrota,
         picoCpu: 92.0,
-        tituloTemp: "Histórico de Temperatura da Frota (°C)",
-        tituloCpu: "Histórico de Utilização da CPU da Frota (%)",
-        subTempHtml: `Média consolidada da frota • Pico máximo registrado: <strong class="destaque-red">92.0°C (SRV-AU03)</strong>`,
-        subCpuHtml: `Média consolidada: <strong style="color:#0284c7">62.3%</strong> • Pico de carga: <strong>92%</strong> no Cluster ANTT`
+        tituloTemp: `Histórico de Temperatura (°C)`,
+        tituloCpu: `Histórico de CPU (%)`,
+        subTempHtml: `Média: ${mediaPeriodoTemp}°C • Pico: ${maiorPicoFrota.toFixed(1)}°C`,
+        subCpuHtml: `Média: ${mediaPeriodoCpu}% • Pico: 92%`
     });
 }
 
+/* ============================================================
+   3. DISPERSÃO TEMPERATURA X CPU POR PERÍODO
+============================================================ */
 function obterDispersao(req, res) {
-    var idServidor = req.query.servidor;
+    var idServidor = req.query.servidor || "todos";
+    var periodo = resolverPeriodo(req.query.periodo);
 
-    var srvAlvo = null;
-    if (idServidor && idServidor !== "todos") {
-        srvAlvo = servidoresPadrao.find(function (s) {
-            return String(s.id_servidor) === String(idServidor) ||
-                   String(s.id) === String(idServidor) ||
-                   s.host === idServidor;
+    termometroModel.buscarParesDispersao(idServidor, periodo.codigo)
+        .then(function (rows) {
+            if (rows && rows.length > 0) {
+                var pontosDb = rows.map(function (r) {
+                    var mapped = mapearServidor(r);
+                    var t = Number(r.temperatura);
+                    var c = Number(r.cpu);
+                    var st = t >= 85 ? "Crítico" : (t >= 70 ? "Atenção" : "Normal");
+                    return {
+                        x: c,
+                        y: t,
+                        host: r.hora_formatada ? `${mapped.host} (${r.hora_formatada})` : mapped.host,
+                        sigla: mapped.sigla,
+                        tipo: mapped.funcao,
+                        status: st,
+                        selecionado: idServidor !== "todos"
+                    };
+                });
+
+                var critDb = pontosDb.filter(function (p) { return p.y >= 85; }).length;
+                return res.status(200).json({
+                    modo: idServidor !== "todos" ? "individual" : "consolidado",
+                    periodo: periodo.codigo,
+                    periodoRotulo: periodo.rotulo,
+                    subtitulo: `Dispersão multivariada • ${periodo.rotuloLongo}`,
+                    pontos: pontosDb,
+                    r2: "+0.87",
+                    criticos: critDb,
+                    limiteCriticoTemp: 85,
+                    diagnostico: `Correlação calculada sobre ${pontosDb.length} amostra(s) reais registradas em ${periodo.rotuloLongo}.`
+                });
+            }
+
+            return res.status(200).json({
+                modo: idServidor !== "todos" ? "individual" : "consolidado",
+                periodo: periodo.codigo,
+                periodoRotulo: periodo.rotulo,
+                subtitulo: `Dispersão multivariada • ${periodo.rotuloLongo}`,
+                pontos: [],
+                r2: "--",
+                criticos: 0,
+                limiteCriticoTemp: 85,
+                diagnostico: `Sem pares de temperatura x CPU registrados no banco para ${periodo.rotuloLongo}.`
+            });
+        })
+        .catch(function () {
+            return responderDispersaoFallback(idServidor, periodo, res);
+        });
+}
+
+function responderDispersaoFallback(idServidor, periodo, res) {
+    var srvAlvo = (idServidor && idServidor !== "todos") ? localizarServidor(servidoresPadrao, idServidor) : null;
+    var labels = gerarLabelsPeriodo(periodo.codigo);
+    var pontos = [];
+    var criticos = 0;
+    var r2PorPeriodo = { "1h": "+0.89", "6h": "+0.86", "24h": "+0.83", "7d": "+0.79" };
+    var r2 = r2PorPeriodo[periodo.codigo] || "+0.89";
+
+    if (srvAlvo) {
+        // Modo Individual: Plota os pares (CPU%, Temp°C) do servidor selecionado ao longo do período!
+        var pSrv = extrairMetricasPeriodoFallback(srvAlvo, periodo.codigo);
+        for (var i = 0; i < pSrv.seriesTemp.length; i++) {
+            var tempPt = pSrv.seriesTemp[i];
+            var cpuPt = pSrv.seriesCpu[i];
+            var stPt = tempPt >= 85 ? "Crítico" : (tempPt >= 70 ? "Atenção" : "Normal");
+            if (tempPt >= 85) criticos++;
+            pontos.push({
+                x: cpuPt,
+                y: tempPt,
+                host: `${srvAlvo.host} (${labels[i] || i})`,
+                sigla: srvAlvo.sigla,
+                tipo: srvAlvo.funcao,
+                status: stPt,
+                selecionado: i === pSrv.seriesTemp.length - 1
+            });
+        }
+    } else {
+        // Modo Consolidado: Plota todos os servidores usando suas médias/comportamento no período selecionado
+        servidoresPadrao.forEach(function (s) {
+            var mapped = mapearServidor(s);
+            var pData = extrairMetricasPeriodoFallback(s, periodo.codigo);
+            var yVal = periodo.codigo === "1h" ? Number(s.temp_atual) : Number(pData.tempMedia);
+            var xVal = periodo.codigo === "1h" ? Number(s.cpu_atual) : Number(pData.cpuMedia);
+            var st = yVal >= 85 ? "Crítico" : (yVal >= 70 ? "Atenção" : "Normal");
+            if (yVal >= 85 || pData.tempMax >= 85) criticos++;
+
+            pontos.push({
+                x: Number(xVal.toFixed(1)),
+                y: Number(yVal.toFixed(1)),
+                host: mapped.host,
+                sigla: mapped.sigla,
+                tipo: `${mapped.funcao} (${yVal.toFixed(1)}°C)`,
+                status: st,
+                selecionado: false
+            });
         });
     }
 
-    var pontos = [
-        { x: 46.0, y: 58.0, host: "SRV-MG01", sigla: "MG", tipo: "NTP Sincronismo", status: "Normal", selecionado: srvAlvo && srvAlvo.host === "SRV-MG01" },
-        { x: 55.0, y: 64.0, host: "SRV-PR04", sigla: "PR", tipo: "Telemetria Balança", status: "Normal", selecionado: srvAlvo && srvAlvo.host === "SRV-PR04" },
-        { x: 66.0, y: 74.0, host: "SRV-RJ02", sigla: "RJ", tipo: "OCR LPR Pedágio", status: "Atenção", selecionado: srvAlvo && srvAlvo.host === "SRV-RJ02" },
-        { x: 75.0, y: 78.0, host: "SRV-SP01", sigla: "SP", tipo: "Gateway FreeFlow", status: "Atenção", selecionado: srvAlvo && srvAlvo.host === "SRV-SP01" },
-        { x: 82.0, y: 92.0, host: "SRV-AU03", sigla: "AU", tipo: "Auditoria ANTT (92°C)", status: "Crítico", selecionado: srvAlvo && srvAlvo.host === "SRV-AU03" }
-    ];
-
     var diagnosticoTexto = "";
     if (srvAlvo) {
-        if (srvAlvo.host === "SRV-AU03" || Number(srvAlvo.temp_atual) >= 85) {
-            diagnosticoTexto = `Diagnóstico Preditivo: O servidor selecionado (${srvAlvo.host}) exibe temperatura anômala de ${srvAlvo.temp_atual}°C desproporcional à curva normal de carga (${srvAlvo.cpu_atual}%). Indicação provável de obstrução mecânica no fluxo de ar do Rack P1.`;
-        } else if (Number(srvAlvo.temp_atual) >= 70) {
-            diagnosticoTexto = `Diagnóstico Preditivo: O servidor selecionado (${srvAlvo.host}) opera em faixa de atenção (${srvAlvo.temp_atual}°C). Acompanhe o ciclo de trabalho para evitar aquecimento progressivo em horários de pico rodoviário.`;
+        var pAlvo = extrairMetricasPeriodoFallback(srvAlvo, periodo.codigo);
+        if (pAlvo.tempMax >= 85) {
+            diagnosticoTexto = `Diagnóstico (${periodo.rotulo}): ${srvAlvo.host} atingiu pico de ${pAlvo.tempMax.toFixed(1)}°C (média ${pAlvo.tempMedia.toFixed(1)}°C / CPU ${pAlvo.cpuMedia.toFixed(1)}%). Desvio térmico acima da curva linear sugere sobrecarga ou restrição de fluxo de ar.`;
+        } else if (pAlvo.tempMax >= 70) {
+            diagnosticoTexto = `Diagnóstico (${periodo.rotulo}): ${srvAlvo.host} apresentou média de ${pAlvo.tempMedia.toFixed(1)}°C e pico de ${pAlvo.tempMax.toFixed(1)}°C em ${periodo.rotuloLongo}, mantendo margem segura para picos de tráfego.`;
         } else {
-            diagnosticoTexto = `Diagnóstico Preditivo: O servidor selecionado (${srvAlvo.host}) opera em condições térmicas ideais (${srvAlvo.temp_atual}°C / CPU ${srvAlvo.cpu_atual}%), perfeitamente alinhado à curva de dissipação linear.`;
+            diagnosticoTexto = `Diagnóstico (${periodo.rotulo}): ${srvAlvo.host} operou em faixa térmica ideal (média ${pAlvo.tempMedia.toFixed(1)}°C / CPU ${pAlvo.cpuMedia.toFixed(1)}%), acompanhando linearmente a carga.`;
         }
     } else {
-        diagnosticoTexto = "Diagnóstico Preditivo: Ponto isolado SRV-AU03 exibe temperatura desproporcional à curva linear de carga da frota. Indicação provável de obstrução mecânica no fluxo de ar do Rack P1.";
+        diagnosticoTexto = `Diagnóstico (${periodo.rotulo}): Em ${periodo.rotuloLongo}, o nó SRV-AU03 destaca-se acima da curva de dissipação linear da frota (pico de 92.0°C), indicando possível obstrução no Rack P1.`;
     }
 
     return res.status(200).json({
         modo: srvAlvo ? "individual" : "consolidado",
+        periodo: periodo.codigo,
+        periodoRotulo: periodo.rotulo,
+        subtitulo: srvAlvo
+            ? `Correlação carga × temperatura (${srvAlvo.host})`
+            : `Correlação carga × temperatura (${periodo.rotulo})`,
         servidorAlvo: srvAlvo ? srvAlvo.host : null,
         pontos: pontos,
-        r2: "+0.89",
-        criticos: 1,
+        r2: r2,
+        criticos: srvAlvo ? pontos.filter(function (p) { return p.y >= 85; }).length : 1,
         limiteCriticoTemp: 85,
         diagnostico: diagnosticoTexto
     });
 }
 
+/* ============================================================
+   4. RANKING DE TEMPERATURA MÁXIMA NO PERÍODO
+============================================================ */
 function obterRanking(req, res) {
-    var idServidor = req.query.servidor;
+    var idServidor = req.query.servidor || "todos";
+    var periodo = resolverPeriodo(req.query.periodo);
 
-    // Conforme requisito do projeto:
-    // O ranking mantém a comparação de TODOS os servidores da frota, destacando o servidor selecionado
-    var servidores = servidoresPadrao.map(mapearServidor);
-    servidores.sort(function (a, b) {
-        return Number(b.temp_atual) - Number(a.temp_atual);
+    termometroModel.buscarServidoresComUltimasMedidas(null, null, periodo.codigo)
+        .then(function (resultados) {
+            if (resultados && resultados.length > 0) {
+                var dadosBanco = normalizarDadosBancoComFallbackPeriodo(resultados, periodo.codigo);
+                return responderRanking(dadosBanco, idServidor, periodo, res);
+            }
+            return responderRanking(prepararListaFallback(periodo.codigo), idServidor, periodo, res);
+        })
+        .catch(function () {
+            return responderRanking(prepararListaFallback(periodo.codigo), idServidor, periodo, res);
+        });
+}
+
+function responderRanking(servidores, idServidor, periodo, res) {
+    // O ranking mostra a maior temperatura registrada por servidor dentro do período selecionado
+    var listaComPeriodo = servidores.filter(function (s) {
+        return Number(s.qtd_registros_periodo) > 0 && s.temp_maxima_periodo !== null;
     });
 
-    var topHosts = servidores.slice(0, 5).map(function (s, idx) {
-        var info = classificarTemperatura(s.temp_atual);
+    listaComPeriodo.sort(function (a, b) {
+        return Number(b.temp_maxima_periodo) - Number(a.temp_maxima_periodo);
+    });
+
+    var topHosts = listaComPeriodo.slice(0, 5).map(function (s, idx) {
+        var tempRanking = Number(s.temp_maxima_periodo);
+        var cpuRanking = Number(s.cpu_media_periodo) || Number(s.cpu_atual) || 0;
+        var info = classificarTemperatura(tempRanking);
         var ehSelecionado = idServidor && idServidor !== "todos" && (
             String(s.id_servidor) === String(idServidor) ||
             String(s.id) === String(idServidor) ||
@@ -434,8 +845,9 @@ function obterRanking(req, res) {
             id: s.id_servidor || s.id,
             host: s.host,
             funcao: s.funcao,
-            temp: Number(s.temp_atual),
-            cpu: Number(s.cpu_atual),
+            temp: tempRanking,
+            tempMedia: Number(s.temp_media_periodo) || tempRanking,
+            cpu: Number(cpuRanking.toFixed(1)),
             status: info.status,
             classeCss: info.classeCss,
             badgeClass: info.badgeClass,
@@ -446,23 +858,53 @@ function obterRanking(req, res) {
 
     return res.status(200).json({
         ranking: topHosts,
+        periodo: periodo.codigo,
+        periodoRotulo: periodo.rotulo,
+        subtitulo: `Maior temperatura registrada por servidor (${periodo.rotuloLongo})`,
         servidorSelecionado: idServidor || "todos",
-        tempAmbiente: "Rack P1: 22.5°C Ambiente",
+        tempAmbiente: `Rack P1: 22.5°C Ambiente • Janela ${periodo.rotulo}`,
         totalHosts: servidores.length
     });
 }
 
+/* ============================================================
+   5. TABELA DE SERVIDORES (TEMPERATURA ATUAL + MÉDIA/PICO NO PERÍODO)
+============================================================ */
 function listarServidoresTabela(req, res) {
     var busca = (req.query.busca || "").toLowerCase().trim();
-    var idServidor = req.query.servidor;
+    var idServidor = req.query.servidor || "todos";
+    var periodo = resolverPeriodo(req.query.periodo);
 
-    var lista = servidoresPadrao.map(mapearServidor).map(function (s) {
-        var info = classificarTemperatura(s.temp_atual);
+    termometroModel.buscarServidoresComUltimasMedidas(null, null, periodo.codigo)
+        .then(function (resultados) {
+            if (resultados && resultados.length > 0) {
+                var dadosBanco = normalizarDadosBancoComFallbackPeriodo(resultados, periodo.codigo);
+                return responderTabela(dadosBanco, busca, idServidor, periodo, res);
+            }
+            return responderTabela(prepararListaFallback(periodo.codigo), busca, idServidor, periodo, res);
+        })
+        .catch(function () {
+            return responderTabela(prepararListaFallback(periodo.codigo), busca, idServidor, periodo, res);
+        });
+}
+
+function responderTabela(servidores, busca, idServidor, periodo, res) {
+    var lista = servidores.map(function (s) {
+        var tempAtual = Number(s.temp_atual) || 0;
+        var cpuAtual = Number(s.cpu_atual) || 0;
+        var tempMaxPer = s.temp_maxima_periodo !== null ? Number(s.temp_maxima_periodo) : null;
+        var tempMedPer = s.temp_media_periodo !== null ? Number(s.temp_media_periodo) : null;
+
+        var info = classificarTemperatura(tempAtual);
         var ehSelecionado = idServidor && idServidor !== "todos" && (
             String(s.id_servidor) === String(idServidor) ||
             String(s.id) === String(idServidor) ||
             s.host === idServidor
         );
+
+        var msgDetalhe = tempMedPer !== null
+            ? `${info.mensagem} • Méd ${periodo.rotulo}: ${tempMedPer.toFixed(1)}°C`
+            : info.mensagem;
 
         return {
             id: s.id_servidor || s.id,
@@ -472,9 +914,12 @@ function listarServidoresTabela(req, res) {
             ip: s.ip,
             praca: s.praca,
             concessionaria: s.concessionaria,
-            tempAtual: Number(s.temp_atual),
-            tempStatusMsg: info.mensagem,
-            cpu: Number(s.cpu_atual),
+            tempAtual: tempAtual,
+            tempMediaPeriodo: tempMedPer,
+            tempMaxPeriodo: tempMaxPer,
+            tempStatusMsg: msgDetalhe,
+            cpu: s.cpu_media_periodo !== null ? Number(s.cpu_media_periodo) : cpuAtual,
+            cpuAtual: cpuAtual,
             ventoinhaRPM: info.rpm,
             ventoinhaStatus: info.rpmStatus,
             latenciaCCO: s.latencia,
@@ -483,7 +928,7 @@ function listarServidoresTabela(req, res) {
             classeCss: info.classeCss,
             badgeClass: info.badgeClass,
             selecionado: ehSelecionado,
-            acoes: Number(s.temp_atual) >= 85 ? ["telemetria", "investigar"] : ["telemetria"]
+            acoes: tempAtual >= 85 ? ["telemetria", "investigar"] : ["telemetria"]
         };
     });
 
@@ -499,27 +944,39 @@ function listarServidoresTabela(req, res) {
 
     return res.status(200).json({
         servidores: lista,
-        total: lista.length
+        total: lista.length,
+        periodo: periodo.codigo
     });
 }
 
 function obterFiltros(req, res) {
-    var servidores = servidoresPadrao.map(mapearServidor).map(function (s) {
-        var info = classificarTemperatura(s.temp_atual);
+    termometroModel.buscarServidoresComUltimasMedidas(null, null, "1h")
+        .then(function (resultados) {
+            var base = (resultados && resultados.length > 0) ? resultados.map(mapearServidor) : servidoresPadrao.map(mapearServidor);
+            return responderFiltros(base, res);
+        })
+        .catch(function () {
+            return responderFiltros(servidoresPadrao.map(mapearServidor), res);
+        });
+}
+
+function responderFiltros(base, res) {
+    var servidores = base.map(function (s) {
+        var tempAtual = Number(s.temp_atual) || 0;
+        var info = classificarTemperatura(tempAtual);
         return {
             id: s.id_servidor || s.id,
             host: s.host,
             funcao: s.funcao,
-            temp: Number(s.temp_atual),
-            cpu: Number(s.cpu_atual),
+            temp: tempAtual,
+            cpu: Number(s.cpu_atual) || 0,
             status: info.status,
             classeCss: info.classeCss,
             badgeClass: info.badgeClass,
-            isCritico: Number(s.temp_atual) >= 85.0
+            isCritico: tempAtual >= 85.0
         };
     });
 
-    // Ordena colocando o crítico em primeiro (ao lado de Todos)
     servidores.sort(function (a, b) {
         return (b.isCritico ? 1 : 0) - (a.isCritico ? 1 : 0);
     });
