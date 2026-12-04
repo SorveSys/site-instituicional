@@ -1,18 +1,38 @@
-# Variáveis de ambiente (credenciais e configurações sensíveis)
+# ==========================================
+# VARIÁVEIS DE AMBIENTE E CREDENCIAIS
+# ==========================================
 .env
-.env.dev
-.env.local
+.env.*
+!.env.example
 
-# A linha abaixo determina que o diretório node_modules não será enviado ao repositório remoto
-node_modules
+# ==========================================
+# DEPENDÊNCIAS
+# ==========================================
+node_modules/
 package-lock.json
 
-.github
+# ==========================================
+# CONFIGURAÇÕES LOCAIS
+# ==========================================
+.github/
 
-# Arquivos temporários de análise preditiva
+# ==========================================
+# ARQUIVOS TEMPORÁRIOS DE ANÁLISE PREDITIVA
+# ==========================================
 resultado-consolidado.json
 resultado-preditiva.json
 relatorio-node.pdf
 teste-relatorio.js
 relatorio-integrado.pdf
 relatorio-integrado-v2.pdf
+
+# ==========================================
+# CACHE PYTHON
+# ==========================================
+__pycache__/
+*.pyc
+
+# ==========================================
+# LOGS
+# ==========================================
+*.log

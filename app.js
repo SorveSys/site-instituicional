@@ -1,5 +1,5 @@
-// var ambiente_processo = 'producao';
-var ambiente_processo = 'desenvolvimento';
+var ambiente_processo = 'producao';
+// var ambiente_processo = 'desenvolvimento';
 var caminho_env = ambiente_processo === 'producao' ? '.env' : '.env.dev';
 
 var path = require("path");
@@ -59,6 +59,7 @@ var paginas = {
     "/overview": "overview.html",
     "/overview-gestor": "dashboard-executiva.html",
     "/dashboard-executiva": "dashboard-executiva.html",
+    "/historico-sazonal": "historico-sazonal.html",
     "/dashboard": "dashboard.html",
     "/dashboardMelissa": "dashboardMelissa.html",
     "/diagnostico": "diagnostico.html",

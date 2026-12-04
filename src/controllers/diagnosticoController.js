@@ -1,4 +1,6 @@
 var { execFile } = require("child_process");
+var http = require("http");
+var https = require("https");
 var path = require("path");
 var fs = require("fs");
 var diagnosticoModel = require("../models/diagnosticoModel");
@@ -87,7 +89,63 @@ function salvarCacheServidor(idServidor, dados) {
     });
 }
 
+function consultarDiagnosticoRemoto(apiUrl, idServidor, idsServidores) {
+    return new Promise(function (resolve, reject) {
+        var base = apiUrl.replace(/\/+$/, "");
+        var urlDestino = base + "/diagnostico";
+        if (idServidor != null) {
+            urlDestino += "?servidor_id=" + encodeURIComponent(String(idServidor));
+        } else if (Array.isArray(idsServidores) && idsServidores.length > 0) {
+            urlDestino += "?servidor_ids=" + encodeURIComponent(idsServidores.join(","));
+        }
+
+        var parsedUrl;
+        try {
+            parsedUrl = new URL(urlDestino);
+        } catch (e) {
+            return reject(new Error("PYTHON_API_URL inválida: " + apiUrl));
+        }
+
+        var cliente = parsedUrl.protocol === "https:" ? https : http;
+        var headers = { Accept: "application/json" };
+        if (process.env.PYTHON_API_TOKEN) {
+            headers["X-API-Key"] = process.env.PYTHON_API_TOKEN;
+        }
+
+        var req = cliente.get(parsedUrl, { headers: headers, timeout: 30000 }, function (res) {
+            var chunks = [];
+            res.on("data", function (chunk) { chunks.push(chunk); });
+            res.on("end", function () {
+                var corpo = Buffer.concat(chunks).toString("utf8");
+                try {
+                    var dados = JSON.parse(corpo);
+                    if (res.statusCode >= 400) {
+                        return reject(new Error((dados && dados.erro) || ("Erro HTTP " + res.statusCode + " na API Python.")));
+                    }
+                    return resolve(dados);
+                } catch (e) {
+                    return reject(new Error("Resposta inválida da API Python (Status " + res.statusCode + ")."));
+                }
+            });
+        });
+
+        req.on("timeout", function () {
+            req.destroy();
+            reject(new Error("Timeout ao conectar na API Python em " + base));
+        });
+
+        req.on("error", function (erro) {
+            reject(new Error("Falha ao conectar na API Python (" + base + "): " + erro.message));
+        });
+    });
+}
+
 function executarDiagnosticoPython(idServidor, idsServidores) {
+    var apiUrl = (process.env.PYTHON_API_URL || "").trim();
+    if (apiUrl) {
+        return consultarDiagnosticoRemoto(apiUrl, idServidor, idsServidores);
+    }
+
     return new Promise(function (resolve, reject) {
         var scriptPath = obterCaminhoScriptPython();
         var pythonCmd = process.platform === "win32" ? "python" : "python3";
