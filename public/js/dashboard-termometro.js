@@ -73,6 +73,9 @@ function enviarRelatorioEmail(botao) {
     const chipSelecionado = document.querySelector(`#servidores_chips [data-id="${servidorSelecionado}"] .chip-host`);
     const historicoTemperatura = chartTempInstance?.data;
     const historicoCpu = chartCpuInstance?.data;
+    const numeroRelatorio = valor => valor === null || valor === undefined || !Number.isFinite(Number(valor))
+        ? null
+        : Number(valor).toFixed(1);
     const relatorio = {
         destinatario: baixarLocalmente ? "" : emailUsuario,
         servidor: servidorSelecionado === "todos" ? "Todos os Servidores" : (chipSelecionado?.textContent || `Servidor ${servidorSelecionado}`),
@@ -91,11 +94,11 @@ function enviarRelatorioEmail(botao) {
         },
         servidores: cacheServidoresTabela.map(s => ({
             host: s.host,
-            tempAtual: Number(s.tempAtual).toFixed(1),
-            tempMediaPeriodo: Number(s.tempMediaPeriodo).toFixed(1),
-            tempMaxPeriodo: Number(s.tempMaxPeriodo).toFixed(1),
-            cpu: Number(s.cpu).toFixed(1),
-            cpuAtual: Number(s.cpuAtual).toFixed(1),
+            tempAtual: numeroRelatorio(s.tempAtual),
+            tempMediaPeriodo: numeroRelatorio(s.tempMediaPeriodo),
+            tempMaxPeriodo: numeroRelatorio(s.tempMaxPeriodo),
+            cpu: numeroRelatorio(s.cpu),
+            cpuAtual: numeroRelatorio(s.cpuAtual),
             statusTermico: s.statusTermico,
             praca: s.praca
         }))
@@ -169,33 +172,21 @@ function carregarFiltros() {
 }
 
 function extrairHost(s) {
-    if (s.host) return s.host;
-    if (s.nome) {
-        if (s.nome.includes("SRV-AU03")) return "SRV-AU03";
-        if (s.nome.includes("SRV-SP01")) return "SRV-SP01";
-        if (s.nome.includes("SRV-RJ02")) return "SRV-RJ02";
-        if (s.nome.includes("SRV-PR04")) return "SRV-PR04";
-        if (s.nome.includes("SRV-MG01")) return "SRV-MG01";
-        const partes = s.nome.split(" - ");
-        return partes[0].replace("Foco Crítico: ", "").replace(/\(.*\)/, "").trim();
-    }
-    return `SRV-0${s.id}`;
+    return s.host || `Servidor ${s.id ?? ""}`.trim();
 }
 
 function extrairTemperatura(s) {
-    if (typeof s.tempAtual === "number") return s.tempAtual;
-    if (typeof s.temp === "number") return s.temp;
-    if (s.tempAtual && !isNaN(Number(s.tempAtual))) return Number(s.tempAtual);
-    if (s.temp && !isNaN(Number(s.temp))) return Number(s.temp);
-    if (s.nome && s.nome.includes("92°C")) return 92.0;
-    if (s.nome && s.nome.includes("78°C")) return 78.0;
-    if (s.nome && s.nome.includes("74°C")) return 74.0;
-    if (s.host === "SRV-AU03") return 92.0;
-    if (s.host === "SRV-SP01") return 78.0;
-    if (s.host === "SRV-RJ02") return 74.0;
-    if (s.host === "SRV-PR04") return 64.0;
-    if (s.host === "SRV-MG01") return 58.0;
-    return 60.0;
+    const valor = s.tempAtual ?? s.temp;
+    return valor === null || valor === undefined || valor === "" || !Number.isFinite(Number(valor))
+        ? null
+        : Number(valor);
+}
+
+function extrairCpu(s) {
+    const valor = s.cpuAtual ?? s.cpu_atual ?? s.cpu;
+    return valor === null || valor === undefined || valor === "" || !Number.isFinite(Number(valor))
+        ? null
+        : Number(valor);
 }
 
 function renderizarChipsServidores(container, lista) {
@@ -214,8 +205,8 @@ function renderizarChipsServidores(container, lista) {
     // 2. Filtra, ordena pelo maior risco térmico e limita a no máximo 6 servidores visíveis na aba
     const servidoresValidos = lista.filter(s => s && s.id !== "todos");
     servidoresValidos.sort((a, b) => {
-        const tempA = extrairTemperatura(a);
-        const tempB = extrairTemperatura(b);
+        const tempA = extrairTemperatura(a) ?? -Infinity;
+        const tempB = extrairTemperatura(b) ?? -Infinity;
         return tempB - tempA;
     });
 
@@ -225,8 +216,11 @@ function renderizarChipsServidores(container, lista) {
     servidoresLimitados.forEach(s => {
         const host = extrairHost(s);
         const temp = extrairTemperatura(s);
-        const isCritico = s.statusTermico === "Crítico" || s.isCritico || temp >= 85.0 || (s.nome && s.nome.includes("Crítico"));
-        const isAtencao = s.statusTermico === "Atenção" || s.status === "Atenção" || (temp >= 70.0 && temp < 85.0);
+        const cpu = extrairCpu(s);
+        const temTemperatura = temp !== null;
+        const temCpu = cpu !== null;
+        const isCritico = temTemperatura && (s.statusTermico === "Crítico" || s.isCritico || temp >= 85.0);
+        const isAtencao = temTemperatura && (s.statusTermico === "Atenção" || s.status === "Atenção" || (temp >= 70.0 && temp < 85.0));
 
         const btn = document.createElement("button");
         let classes = "chip-servidor";
@@ -234,6 +228,8 @@ function renderizarChipsServidores(container, lista) {
             classes += " critico-destaque";
         } else if (isAtencao) {
             classes += " atencao";
+        } else if (!temTemperatura && !temCpu) {
+            classes += " sem-dados";
         } else {
             classes += " normal";
         }
@@ -246,10 +242,10 @@ function renderizarChipsServidores(container, lista) {
         btn.setAttribute("data-id", s.id);
         btn.setAttribute("data-host", host);
 
-        const dotClass = isCritico ? "critico" : (isAtencao ? "atencao" : "normal");
+        const dotClass = isCritico ? "critico" : (isAtencao ? "atencao" : (temTemperatura || temCpu ? "normal" : "sem-dados"));
         const badgeOrTemp = isCritico 
             ? `<span class="chip-badge-temp">${temp > 0 ? temp.toFixed(0) + "°C" : "Crítico"}</span>`
-            : `<span class="chip-temp">${temp > 0 ? temp.toFixed(0) + "°C" : ""}</span>`;
+            : `<span class="chip-temp">${temTemperatura ? temp.toFixed(0) + "°C" : (temCpu ? `CPU ${cpu.toFixed(1)}%` : "Sem dados")}</span>`;
 
         btn.innerHTML = `
             <span class="chip-dot ${dotClass}"></span>
@@ -292,11 +288,11 @@ function inicializarGraficos() {
         chartTempInstance = new Chart(ctxTemp, {
             type: "line",
             data: {
-                labels: ["13:50", "13:55", "13:58", "14:00 (Pico 92°C)", "14:05", "14:10", "Agora (14:22)"],
+                labels: [],
                 datasets: [
                     {
                         label: "Temperatura (°C)",
-                        data: [55.0, 58.0, 62.0, 92.0, 75.0, 82.0, 92.0],
+                        data: [],
                         borderColor: "#f97316",
                         backgroundColor: gradienteTemp,
                         fill: true,
@@ -316,7 +312,7 @@ function inicializarGraficos() {
                     },
                     {
                         label: "Limite Crítico (85°C)",
-                        data: [85, 85, 85, 85, 85, 85, 85],
+                        data: [],
                         borderColor: "#ef4444",
                         borderDash: [5, 4],
                         borderWidth: 1.5,
@@ -347,7 +343,7 @@ function inicializarGraficos() {
                         ticks: { font: { family: "JetBrains Mono", size: 10 }, color: "#64748b" }
                     },
                     y: {
-                        min: 40,
+                        min: 0,
                         max: 100,
                         grid: { color: "rgba(226, 232, 240, 0.6)" },
                         ticks: {
@@ -371,11 +367,11 @@ function inicializarGraficos() {
         chartCpuInstance = new Chart(ctxCpu, {
             type: "line",
             data: {
-                labels: ["13:50", "13:55", "13:58", "14:00 (Pico 92%)", "14:05", "14:10", "Agora (14:22)"],
+                labels: [],
                 datasets: [
                     {
                         label: "Utilização CPU (%)",
-                        data: [42.0, 48.0, 55.0, 92.0, 68.0, 74.0, 82.0],
+                        data: [],
                         borderColor: "#0284c7",
                         backgroundColor: gradienteCpu,
                         fill: true,
@@ -389,7 +385,7 @@ function inicializarGraficos() {
                     },
                     {
                         label: "Alerta Carga (80%)",
-                        data: [80, 80, 80, 80, 80, 80, 80],
+                        data: [],
                         borderColor: "#f59e0b",
                         borderDash: [5, 4],
                         borderWidth: 1.5,
@@ -420,7 +416,7 @@ function inicializarGraficos() {
                         ticks: { font: { family: "JetBrains Mono", size: 10 }, color: "#64748b" }
                     },
                     y: {
-                        min: 20,
+                        min: 0,
                         max: 100,
                         grid: { color: "rgba(226, 232, 240, 0.6)" },
                         ticks: {
@@ -443,13 +439,7 @@ function inicializarGraficos() {
                 datasets: [
                     {
                         label: "Servidores Monitorados",
-                        data: [
-                            { x: 46.0, y: 58.0, host: "SRV-MG01", status: "Normal" },
-                            { x: 55.0, y: 64.0, host: "SRV-PR04", status: "Normal" },
-                            { x: 66.0, y: 74.0, host: "SRV-RJ02", status: "Normal" },
-                            { x: 75.0, y: 78.0, host: "SRV-SP01", status: "Atenção" },
-                            { x: 82.0, y: 92.0, host: "SRV-AU03", status: "Crítico" }
-                        ],
+                        data: [],
                         backgroundColor: function (ctx) {
                             const raw = ctx.raw;
                             if (!raw) return "#10b981";
@@ -579,7 +569,7 @@ function atualizarKpis() {
 
             if (elTitle1 && data.card1Titulo) elTitle1.textContent = data.card1Titulo;
             if (elVal1 && data.card1Valor !== undefined) elVal1.textContent = data.card1Valor;
-            if (elUnit1) elUnit1.textContent = data.card1Unit || "°C";
+            if (elUnit1) elUnit1.textContent = data.card1Unit ?? "°C";
             if (elBadge1 && data.card1Badge) {
                 elBadge1.textContent = data.card1Badge;
                 elBadge1.className = `kpi-badge ${data.card1BadgeClass || 'estavel'}`;
@@ -603,7 +593,7 @@ function atualizarKpis() {
 
             if (elTitle2 && data.card2Titulo) elTitle2.textContent = data.card2Titulo;
             if (elVal2 && data.card2Valor !== undefined) elVal2.textContent = data.card2Valor;
-            if (elUnit2) elUnit2.textContent = data.card2Unit || "°C";
+            if (elUnit2) elUnit2.textContent = data.card2Unit ?? "°C";
             if (elBadge2 && data.card2Badge) {
                 elBadge2.textContent = data.card2Badge;
                 elBadge2.className = `kpi-badge ${data.card2BadgeClass || 'critico'}`;
@@ -625,7 +615,7 @@ function atualizarKpis() {
 
             if (elTitle3 && data.card3Titulo) elTitle3.textContent = data.card3Titulo;
             if (elVal3 && data.card3Valor !== undefined) elVal3.textContent = data.card3Valor;
-            if (elUnit3) elUnit3.textContent = data.card3Unit || "%";
+            if (elUnit3) elUnit3.textContent = data.card3Unit ?? "%";
             if (elBadge3 && data.card3Badge) {
                 elBadge3.textContent = data.card3Badge;
                 elBadge3.className = `kpi-badge ${data.card3BadgeClass || 'carga-alta'}`;
@@ -692,7 +682,7 @@ function atualizarKpis() {
                             <span>${data.ietIndividual.limiteTexto}</span>
                         </div>
                         <div class="iet-legend-item">
-                            <span>Ventoinha: <strong>${data.rpm} RPM (${data.rpmStatus})</strong></span>
+                            <span>Ventoinha: <strong>${data.rpm === null || data.rpm === undefined ? "Não coletada" : `${data.rpm} RPM (${data.rpmStatus})`}</strong></span>
                         </div>
                     `;
                 }
@@ -861,7 +851,7 @@ function atualizarRanking() {
                             <div class="ranking-bar-fill ${item.classeCss}" style="width: ${percentBar}%"></div>
                         </div>
                         <div class="ranking-item-sub">
-                            <span>CPU Méd: <strong>${item.cpu}%</strong></span>
+                            <span>CPU Méd: <strong>${item.cpu === null ? "Sem dados" : `${item.cpu}%`}</strong></span>
                             <span>Delta: <strong>${item.delta}</strong></span>
                         </div>
                     `;
@@ -927,9 +917,11 @@ function renderizarTabela(servidores) {
         const tr = document.createElement("tr");
         if (srv.statusTermico === "Crítico") tr.classList.add("linha-critica");
 
-        const btnAcoes = srv.statusTermico === "Crítico"
-            ? `<button class="btn-solid-investigar" onclick="abrirModalInvestigar('${srv.host}', '${srv.ip}', ${srv.tempAtual}, ${srv.cpu})">Investigar</button>`
-            : `<button class="btn-ghost-telemetria" onclick="verTelemetria('${srv.host}')">Detalhes</button>`;
+        const btnAcoes = `<button class="btn-ghost-telemetria" onclick="verTelemetria('${srv.host}')">Detalhes</button>`;
+        const tempTexto = srv.tempAtual == null ? "Sem leitura" : `${srv.tempAtual.toFixed(1)}°C`;
+        const cpuTexto = srv.cpu == null ? "Sem dados" : `${srv.cpu.toFixed(1)}%`;
+        const cpuBarra = srv.cpu == null ? 0 : Math.min(100, Math.max(0, srv.cpu));
+        const statusTermicoTexto = srv.tempAtual == null ? "Sem leitura térmica" : srv.statusTermico;
 
         tr.innerHTML = `
             <td>
@@ -939,18 +931,18 @@ function renderizarTabela(servidores) {
                 </div>
             </td>
             <td>
-                <span class="temp-num ${srv.classeCss}">● ${srv.tempAtual.toFixed(1)}°C</span>
+                <span class="temp-num ${srv.classeCss}">${tempTexto}</span>
             </td>
             <td>
                 <div class="cpu-col">
-                    <span class="cpu-num">${srv.cpu.toFixed(1)}%</span>
+                    <span class="cpu-num">${cpuTexto}</span>
                     <div class="cpu-bar-track">
-                        <div class="cpu-bar-fill ${srv.classeCss}" style="width: ${srv.cpu}%"></div>
+                        <div class="cpu-bar-fill ${srv.classeCss}" style="width: ${cpuBarra}%"></div>
                     </div>
                 </div>
             </td>
             <td>
-                <span class="status-badge ${srv.badgeClass}">${srv.statusTermico}</span>
+                <span class="status-badge ${srv.badgeClass}">${statusTermicoTexto}</span>
             </td>
             <td>
                 <div class="actions-col">
@@ -1011,29 +1003,6 @@ function filtrarTabelaLocal(termo) {
 /* ============================================================
    AÇÕES DO ANALISTA (INVESTIGAR / MODAL)
 ============================================================ */
-function abrirModalInvestigar(host, ip, temp, cpu) {
-    const modal = document.getElementById("modal_investigar");
-    if (!modal) return;
-
-    document.getElementById("modal_srv_host").textContent = host;
-    document.getElementById("modal_srv_ip").textContent = ip;
-    document.getElementById("modal_srv_temp").textContent = `${temp.toFixed(1)} °C`;
-    document.getElementById("modal_srv_cpu").textContent = `${cpu.toFixed(1)} %`;
-
-    modal.classList.add("ativo");
-}
-
-function fecharModalInvestigar() {
-    const modal = document.getElementById("modal_investigar");
-    if (modal) modal.classList.remove("ativo");
-}
-
-function executarMitigacao() {
-    alert("Protocolo de Mitigação Térmica acionado!\n1. Desvio de tráfego de leitura OCR para servidor redundante.\n2. Elevação das ventoinhas auxiliares do Rack P1 para 100% via IPMI.\n3. Ticket emergencial aberto para equipe de campo.");
-    fecharModalInvestigar();
-    atualizarDashboard();
-}
-
 function verTelemetria(host) {
     const chips = document.querySelectorAll(".chip-servidor");
     let targetId = "todos";
