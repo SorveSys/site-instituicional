@@ -1,0 +1,678 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+
+<head>
+    <meta charset="UTF-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SorveSys | Diagnóstico de Servidor</title>
+
+    <script src="./js/sessao.js"></script>
+    <link rel="icon" href="./assets/LOGO_SORVESYS.png">
+
+    <!-- Biblioteca jsPDF e AutoTable para Exportação de Relatórios em PDF -->
+    <script src="./js/jspdf.umd.min.js"></script>
+    <script src="./js/jspdf.plugin.autotable.min.js"></script>
+    <script src="./js/diagnosticoRelatorio.js"></script>
+
+    <!-- Estilos base do Overview + Estilos dedicados do Diagnóstico -->
+    <link rel="stylesheet" href="./css/overview.css">
+    <link rel="stylesheet" href="./css/diagnostico.css">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap"
+        rel="stylesheet">
+</head>
+
+<body>
+    <div class="app">
+        <!-- BARRA LATERAL (SIDEBAR) -->
+        <aside class="sidebar" id="sidebar">
+            <div class="sidebar-topo">
+                <div class="marca-icone">
+                    <img src="/assets/icons/overview/ICON-ENERGIA.svg" alt="SorveSys">
+                </div>
+                <div class="marca-texto">
+                    <div class="marca-nome">
+                        SorveSys <span class="marca-noc">NOC</span>
+                    </div>
+                    <small>Monitoramento Rodoviário</small>
+                </div>
+            </div>
+
+            <nav class="sidebar-nav">
+                <span class="nav-secao">Principal</span>
+
+                <a href="/overview" class="nav-item">
+                    <img src="/assets/icons/overview/ICON-GRID.svg" class="ico" alt="">
+                    <span>Overview</span>
+                </a>
+
+                <a href="#" class="nav-item">
+                    <img src="/assets/icons/overview/ICON-SERVIDORES.svg" class="ico" alt="">
+                    <span>Monitoramento Alicia</span>
+                </a>
+
+                <a href="/dashboard-termometro" class="nav-item">
+                    <img src="/assets/icons/overview/ICON-SERVIDORES.svg" class="ico" alt="">
+                    <span>Monitoramento Danilo</span>
+                </a>
+
+                <a href="/dashboardMelissa" class="nav-item ativo">
+                    <img src="/assets/icons/overview/ICON-SERVIDORES.svg" class="ico" alt="">
+                    <span>Diagnóstico de Servidores</span>
+                </a>
+
+                <a href="/analise-preditiva" class="nav-item">
+                    <img src="/assets/icons/overview/ICON-TRENDING.svg" class="ico" alt="">
+                    <span>Análise Preditiva</span>
+                </a>
+            </nav>
+
+            <div class="sidebar-rodape">
+                <div class="operador">
+                    <div class="operador-avatar" id="avatar_operador">OP</div>
+                    <div class="operador-info">
+                        <strong id="nome_operador">Operador NOC #409</strong>
+                        <small id="perfil_operador">Telemetria Rodoviária</small>
+                    </div>
+                    <button class="btn-sair" onclick="sair()" aria-label="Sair" title="Sair da sessão">
+                        <img src="./assets/icons/overview/ICON-LOGOUT.svg" class="ico" alt="">
+                    </button>
+                </div>
+            </div>
+        </aside>
+
+        <!-- ÁREA PRINCIPAL -->
+        <main class="diagnostico-main">
+
+            <!-- NAVEGAÇÃO BREADCRUMB -->
+            <div class="breadcrumb-container">
+                <nav class="breadcrumb-nav" aria-label="Navegação estrutural">
+                    <a href="/dashboardMelissa" class="breadcrumb-link">Diagnóstico de Servidores</a>
+                    <span class="breadcrumb-sep">/</span>
+                    <a href="/dashboardMelissa" class="breadcrumb-link">Servidores com alertas</a>
+                    <span class="breadcrumb-sep">/</span>
+                    <span class="breadcrumb-atual mono" id="crumb_servidor">
+                        Servidor não informado
+                    </span>
+                </nav>
+            </div>
+
+            <!-- CABEÇALHO DO SERVIDOR -->
+            <header class="diagnostico-header">
+                <div class="diagnostico-header-info">
+                    <div class="diagnostico-titulo-linha">
+                        <h1 class="servidor-nome mono" id="srv_nome">Carregando...</h1>
+
+                        <span class="servidor-funcao" id="srv_funcao">
+                            Aguardando dados cadastrais
+                        </span>
+                    </div>
+
+                    <p class="diagnostico-subtitulo">
+                        Janela dos últimos 30 min · última atualização:
+                        <span class="mono" id="srv_hora_atualizado">--</span>
+                    </p>
+                </div>
+
+                <div class="diagnostico-header-acoes">
+                    <button type="button" class="btn-exportar" id="btn_exportar_relatorio" onclick="exportarRelatorioPDF()" disabled>
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                            stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                            <polyline points="7 10 12 15 17 10"></polyline>
+                            <line x1="12" y1="15" x2="12" y2="3"></line>
+                        </svg>
+                        <span>Exportar relatório</span>
+                    </button>
+
+                    <button type="button" class="btn-enviar-email" id="btn_enviar_email" onclick="abrirModalEnviarEmail()" disabled>
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                            stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path>
+                            <polyline points="22,6 12,13 2,6"></polyline>
+                        </svg>
+                        <span>Enviar por e-mail</span>
+                    </button>
+
+                    <a href="/dashboardMelissa" class="btn-voltar">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                            stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                            <polyline points="15 18 9 12 15 6"></polyline>
+                        </svg>
+                        <span>Voltar à lista</span>
+                    </a>
+                </div>
+            </header>
+
+            <!-- CONTEÚDO DO DIAGNÓSTICO -->
+            <section class="diagnostico-conteudo">
+                <article class="card-diagnostico card-neutro" id="card_diagnostico">
+
+                    <!-- Linha superior de metadados e tags -->
+                    <div class="card-topo-meta">
+                        <div class="meta-esquerda">
+                            <span class="tag-hipotese">Análise do servidor</span>
+                            <span class="meta-divisor">·</span>
+
+                            <span class="meta-localizacao" id="srv_localizacao">
+                                Localização indisponível
+                            </span>
+                        </div>
+
+                        <div class="meta-direita">
+                            <div class="badges-componentes" id="srv_componentes"></div>
+                            <span class="contador-alertas" id="srv_contador_alertas"></span>
+                        </div>
+                    </div>
+
+                    <!-- Seletor dinâmico para múltiplos pares correlacionados -->
+                    <div id="seletor_correlacoes" class="seletor-correlacoes" style="display: none;"></div>
+
+                    <!-- Título e descrição do diagnóstico -->
+                    <h2 class="card-diagnostico-titulo" id="diag_titulo">
+                        Aguardando resultado do diagnóstico
+                    </h2>
+
+                    <p class="card-diagnostico-descricao" id="diag_descricao">
+                        As informações serão exibidas quando os dados reais do servidor estiverem disponíveis.
+                    </p>
+
+                    <!-- Barra de Confiança baseada no modelo estatístico -->
+                    <div class="confianca-wrapper" id="confianca_wrapper" style="display: none;">
+                        <span class="confianca-titulo">Confiança</span>
+                        <div class="confianca-trilho">
+                            <div class="confianca-progresso" id="confianca_progresso" style="width: 0%;"></div>
+                        </div>
+                        <span class="confianca-porcentagem" id="confianca_porcentagem">0%</span>
+                    </div>
+
+                    <!-- Evidências e ações recomendadas -->
+                    <div class="diagnostico-detalhes-grid">
+
+                        <!-- Coluna 1: Evidências -->
+                        <div class="coluna-detalhe">
+                            <h3 class="coluna-titulo">Evidências (últimos 30 min)</h3>
+
+                            <ul class="lista-detalhes" id="lista_evidencias">
+                                <li>Nenhuma evidência disponível no momento.</li>
+                            </ul>
+                        </div>
+
+                        <!-- Coluna 2: Ações recomendadas -->
+                        <div class="coluna-detalhe">
+                            <h3 class="coluna-titulo">Ações recomendadas</h3>
+
+                            <ul class="lista-detalhes" id="lista_acoes">
+                                <li>Nenhuma recomendação disponível no momento.</li>
+                            </ul>
+                        </div>
+
+                    </div>
+
+                </article>
+            </section>
+        </main>
+    </div>
+
+    <!-- MODAL DE ENVIO DE RELATÓRIO POR E-MAIL -->
+    <div class="modal-email-overlay" id="modal_enviar_email" role="dialog" aria-modal="true" aria-labelledby="modal_email_titulo">
+        <div class="modal-email-card">
+            <div class="modal-email-header">
+                <h2 id="modal_email_titulo">Enviar relatório por e-mail</h2>
+                <button type="button" class="modal-btn-fechar" id="btn_fechar_modal_email" onclick="fecharModalEnviarEmail()" aria-label="Fechar">&times;</button>
+            </div>
+
+            <form id="form_enviar_email" onsubmit="confirmarEnvioEmail(event)" novalidate>
+                <div class="modal-email-body">
+                    <p class="modal-email-descricao" id="modal_email_servidor_info">
+                        O relatório técnico em PDF deste servidor será enviado como anexo para o endereço informado.
+                    </p>
+
+                    <div class="modal-campo">
+                        <label for="input_email_destinatario">E-mail do destinatário</label>
+                        <input
+                            type="email"
+                            id="input_email_destinatario"
+                            name="email"
+                            placeholder="nome@empresa.com.br"
+                            autocomplete="email"
+                            required
+                        >
+                    </div>
+
+                    <div class="modal-feedback" id="modal_email_feedback" role="status" aria-live="polite"></div>
+                </div>
+
+                <div class="modal-email-footer">
+                    <button type="button" class="btn-modal-cancelar" id="btn_cancelar_modal_email" onclick="fecharModalEnviarEmail()">
+                        Cancelar
+                    </button>
+                    <button type="submit" class="btn-exportar" id="btn_confirmar_envio_email">
+                        <span>Enviar relatório</span>
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- SCRIPT DE INTERAÇÃO E CARREGAMENTO DE DADOS -->
+    <script>   
+        function atualizarBadgesMetricas(metricas) {
+            const container = document.getElementById("srv_componentes");
+            const nomesMetricas = {
+                "Porcentagem de Uso (%)": "CPU",
+                "Temperatura (Celsius)": "Temperatura",
+                "Uso da Memoria (%)": "RAM",
+                "Espaco em uso (%)": "Disco em Uso",
+                "Espaco disponivel (%)": "Disco Livre",
+                "Latencia (ms)": "Latência"
+            };
+
+            container.innerHTML = "";
+
+            if (!Array.isArray(metricas) || metricas.length === 0) {
+                return;
+            }
+
+            metricas.forEach(function (metrica) {
+                const badge = document.createElement("span");
+                badge.className = "badge-componente";
+                badge.textContent = nomesMetricas[metrica] || metrica;
+                container.appendChild(badge);
+            });
+        }
+
+        function exibirCorrelacao(corr) {
+            if (!corr) return;
+
+            // 1. Badges das métricas que formam o par
+            atualizarBadgesMetricas(corr.componentes || []);
+
+            // 2. Título e Descrição da hipótese diagnóstica
+            document.getElementById("diag_titulo").textContent = corr.titulo || "Diagnóstico Identificado";
+            document.getElementById("diag_descricao").textContent = corr.descricao || "";
+
+            // 3. Barra de Confiança estatística
+            var confWrapper = document.getElementById("confianca_wrapper");
+            if (confWrapper) {
+                if (corr.confianca != null && !isNaN(Number(corr.confianca))) {
+                    confWrapper.style.display = "flex";
+                    document.getElementById("confianca_progresso").style.width = corr.confianca + "%";
+                    document.getElementById("confianca_porcentagem").textContent = corr.confianca + "%";
+                } else {
+                    confWrapper.style.display = "none";
+                }
+            }
+
+            // 4. Evidências: estritamente os alertas reais participantes daquele diagnóstico
+            var listaEvidencias = document.getElementById("lista_evidencias");
+            if (listaEvidencias) {
+                listaEvidencias.innerHTML = "";
+                if (Array.isArray(corr.evidencias) && corr.evidencias.length > 0) {
+                    corr.evidencias.forEach(function (item) {
+                        var li = document.createElement("li");
+                        li.textContent = item;
+                        listaEvidencias.appendChild(li);
+                    });
+                } else {
+                    var liVazio = document.createElement("li");
+                    liVazio.textContent = "Nenhum alerta recente registrado para este par nos últimos 30 minutos.";
+                    listaEvidencias.appendChild(liVazio);
+                }
+            }
+
+            // 5. Ações recomendadas
+            var listaAcoes = document.getElementById("lista_acoes");
+            if (listaAcoes) {
+                listaAcoes.innerHTML = "";
+                if (Array.isArray(corr.acoes) && corr.acoes.length > 0) {
+                    corr.acoes.forEach(function (acao) {
+                        var li = document.createElement("li");
+                        li.textContent = acao;
+                        listaAcoes.appendChild(li);
+                    });
+                }
+            }
+        }
+
+        function renderizarDiagnostico(resposta) {
+            var servidor = resposta.servidor || {};
+            var diag = resposta.diagnostico || {};
+            var possuiCorrelacao = Boolean(resposta.possui_correlacao && Array.isArray(resposta.correlacoes) && resposta.correlacoes.length > 0);
+
+            // 1. Identificação do Servidor e Localização
+            if (servidor.nome) {
+                document.getElementById("crumb_servidor").textContent = servidor.nome;
+                document.getElementById("srv_nome").textContent = servidor.nome;
+            }
+            if (servidor.funcao) {
+                document.getElementById("srv_funcao").textContent = servidor.funcao;
+            }
+            if (servidor.localizacao) {
+                document.getElementById("srv_localizacao").textContent = servidor.localizacao;
+            }
+            if (diag.hora_atualizado) {
+                document.getElementById("srv_hora_atualizado").textContent = diag.hora_atualizado;
+            }
+
+            var seletor = document.getElementById("seletor_correlacoes");
+            var contadorAlertas = document.getElementById("srv_contador_alertas");
+            var cardDiag = document.getElementById("card_diagnostico");
+
+            // Caso NÃO haja correlação que atenda simultaneamente a ambas as condições:
+            // (Alertas nos últimos 30 min E histórico de correlação calculado com dados suficientes)
+            if (!possuiCorrelacao) {
+                if (cardDiag) {
+                    cardDiag.classList.add("card-neutro");
+                }
+                if (seletor) {
+                    seletor.style.display = "none";
+                    seletor.innerHTML = "";
+                }
+                if (contadorAlertas) {
+                    contadorAlertas.textContent = diag.alertas || "0 alertas na janela de 30 min";
+                }
+
+                atualizarBadgesMetricas([]);
+
+                document.getElementById("diag_titulo").textContent = diag.titulo || "Nenhuma correlação identificada nos últimos 30 minutos";
+                document.getElementById("diag_descricao").textContent = diag.descricao || "Para exibir correlações, as métricas precisam possuir alertas nos últimos 30 minutos e histórico estatístico de correlação validado pelo Python.";
+
+                var confWrapper = document.getElementById("confianca_wrapper");
+                if (confWrapper) {
+                    confWrapper.style.display = "none";
+                }
+
+                var listaEvidencias = document.getElementById("lista_evidencias");
+                if (listaEvidencias) {
+                    listaEvidencias.innerHTML = "";
+                    if (Array.isArray(diag.evidencias) && diag.evidencias.length > 0) {
+                        diag.evidencias.forEach(function (evid) {
+                            var li = document.createElement("li");
+                            li.textContent = evid;
+                            listaEvidencias.appendChild(li);
+                        });
+                    } else {
+                        var li = document.createElement("li");
+                        li.textContent = "Nenhum par de métricas atendeu simultaneamente às duas condições exigidas nos últimos 30 minutos.";
+                        listaEvidencias.appendChild(li);
+                    }
+                }
+
+                var listaAcoes = document.getElementById("lista_acoes");
+                if (listaAcoes) {
+                    listaAcoes.innerHTML = "";
+                    if (Array.isArray(diag.acoes) && diag.acoes.length > 0) {
+                        diag.acoes.forEach(function (acao) {
+                            var li = document.createElement("li");
+                            li.textContent = acao;
+                            listaAcoes.appendChild(li);
+                        });
+                    }
+                }
+
+                return;
+            }
+
+            // Caso haja correlações válidas atendendo a ambas as condições
+            if (cardDiag) {
+                cardDiag.classList.remove("card-neutro");
+            }
+            if (contadorAlertas) {
+                contadorAlertas.textContent = diag.alertas || (resposta.correlacoes.length + " correlações ativas");
+            }
+
+            // Se houver mais de um par correlacionado válido, disponibiliza abas para alternar
+            if (seletor) {
+                if (resposta.correlacoes.length > 1) {
+                    seletor.style.display = "flex";
+                    seletor.innerHTML = "";
+
+                    resposta.correlacoes.forEach(function (corr, index) {
+                        var btn = document.createElement("button");
+                        btn.type = "button";
+                        btn.className = "btn-tab-correlacao" + (index === 0 ? " ativo" : "");
+                        btn.textContent = corr.titulo_par || ("Par " + (index + 1));
+                        btn.onclick = function () {
+                            var todos = seletor.querySelectorAll(".btn-tab-correlacao");
+                            todos.forEach(function (b) { b.classList.remove("ativo"); });
+                            btn.classList.add("ativo");
+                            exibirCorrelacao(corr);
+                        };
+                        seletor.appendChild(btn);
+                    });
+                } else {
+                    seletor.style.display = "none";
+                    seletor.innerHTML = "";
+                }
+            }
+
+            // Exibe a correlação inicial (primeira do conjunto válido)
+            exibirCorrelacao(resposta.correlacoes[0]);
+        }
+
+        function carregarDadosDiagnostico() {
+            var urlParams = new URLSearchParams(window.location.search);
+            var idServidor = urlParams.get("servidor") || urlParams.get("id") || "SRV-TR01";
+            var btnExportar = document.getElementById("btn_exportar_relatorio");
+            var btnEnviarEmail = document.getElementById("btn_enviar_email");
+            var cardDiag = document.getElementById("card_diagnostico");
+
+            window.dadosDiagnosticoAtual = null;
+            if (btnExportar) btnExportar.disabled = true;
+            if (btnEnviarEmail) btnEnviarEmail.disabled = true;
+            if (cardDiag) cardDiag.classList.add("card-neutro");
+
+            document.getElementById("crumb_servidor").textContent = idServidor;
+            document.getElementById("srv_nome").textContent = "Carregando " + idServidor + "...";
+
+            fetch("/diagnosticos/" + encodeURIComponent(idServidor))
+                .then(function (res) {
+                    return res.json().catch(function () { return {}; }).then(function (body) {
+                        if (!res.ok) {
+                            throw new Error(body.mensagem || body.erro || ("Erro na requisição (Status " + res.status + ")"));
+                        }
+                        return body;
+                    });
+                })
+                .then(function (resposta) {
+                    if (!resposta || !resposta.sucesso) {
+                        throw new Error(resposta && resposta.mensagem ? resposta.mensagem : "Não foi possível carregar o diagnóstico.");
+                    }
+                    window.dadosDiagnosticoAtual = resposta;
+                    if (btnExportar) btnExportar.disabled = false;
+                    if (btnEnviarEmail) btnEnviarEmail.disabled = false;
+                    renderizarDiagnostico(resposta);
+                })
+                .catch(function (erro) {
+                    console.error("Erro ao obter diagnóstico do servidor:", erro);
+                    window.dadosDiagnosticoAtual = null;
+                    if (btnExportar) btnExportar.disabled = true;
+                    if (btnEnviarEmail) btnEnviarEmail.disabled = true;
+                    if (cardDiag) cardDiag.classList.add("card-neutro");
+                    document.getElementById("srv_nome").textContent = idServidor;
+                    document.getElementById("diag_titulo").textContent = "Diagnóstico indisponível";
+                    document.getElementById("diag_descricao").textContent = erro.message || "Não foi possível carregar o diagnóstico do servidor no momento.";
+                });
+        }
+
+        var REGEX_EMAIL_FRONTEND = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+        var enviandoRelatorioEmail = false;
+
+        function definirFeedbackModalEmail(tipo, mensagem) {
+            var el = document.getElementById("modal_email_feedback");
+            if (!el) return;
+            el.className = "modal-feedback";
+            if (!mensagem) {
+                el.textContent = "";
+                return;
+            }
+            el.textContent = mensagem;
+            el.classList.add("visivel", "estado-" + tipo);
+        }
+
+        function atualizarEstadoEnvioModal(emAndamento) {
+            enviandoRelatorioEmail = emAndamento;
+            var input = document.getElementById("input_email_destinatario");
+            var btnConfirmar = document.getElementById("btn_confirmar_envio_email");
+            var btnCancelar = document.getElementById("btn_cancelar_modal_email");
+            var btnFechar = document.getElementById("btn_fechar_modal_email");
+
+            if (input) input.disabled = emAndamento;
+            if (btnCancelar) btnCancelar.disabled = emAndamento;
+            if (btnFechar) btnFechar.disabled = emAndamento;
+            if (btnConfirmar) {
+                btnConfirmar.disabled = emAndamento;
+                btnConfirmar.innerHTML = emAndamento
+                    ? "<span>Enviando...</span>"
+                    : "<span>Enviar relatório</span>";
+            }
+        }
+
+        function abrirModalEnviarEmail() {
+            var dados = window.dadosDiagnosticoAtual;
+            if (!dados || !dados.servidor) {
+                alert("Aguarde o carregamento completo dos dados do servidor para enviar o relatório.");
+                return;
+            }
+
+            var modal = document.getElementById("modal_enviar_email");
+            var info = document.getElementById("modal_email_servidor_info");
+            var input = document.getElementById("input_email_destinatario");
+
+            if (info) {
+                info.textContent = "O relatório técnico em PDF do servidor " + (dados.servidor.nome || "") + " será gerado com os dados reais e enviado em anexo.";
+            }
+
+            definirFeedbackModalEmail("", "");
+            atualizarEstadoEnvioModal(false);
+
+            if (modal) {
+                modal.classList.add("aberto");
+            }
+            if (input) {
+                setTimeout(function () { input.focus(); }, 50);
+            }
+        }
+
+        function fecharModalEnviarEmail() {
+            if (enviandoRelatorioEmail) return;
+            var modal = document.getElementById("modal_enviar_email");
+            if (modal) {
+                modal.classList.remove("aberto");
+            }
+            definirFeedbackModalEmail("", "");
+        }
+
+        function confirmarEnvioEmail(event) {
+            event.preventDefault();
+            if (enviandoRelatorioEmail) return;
+
+            var dados = window.dadosDiagnosticoAtual;
+            if (!dados || !dados.servidor) {
+                definirFeedbackModalEmail("erro", "Os dados reais do servidor não estão disponíveis para gerar o relatório.");
+                return;
+            }
+
+            var input = document.getElementById("input_email_destinatario");
+            var email = input ? input.value.trim() : "";
+
+            if (!email || !REGEX_EMAIL_FRONTEND.test(email)) {
+                definirFeedbackModalEmail("erro", "Informe um endereço de e-mail válido (ex.: operador@empresa.com.br).");
+                if (input) input.focus();
+                return;
+            }
+
+            if (typeof window.gerarRelatorioPDFBase64 !== "function") {
+                definirFeedbackModalEmail("erro", "O módulo de geração de PDF não está carregado. Recarregue a página e tente novamente.");
+                return;
+            }
+
+            atualizarEstadoEnvioModal(true);
+            definirFeedbackModalEmail("carregando", "Gerando o relatório PDF e enviando por e-mail...");
+
+            setTimeout(function () {
+                var pdfGerado;
+                try {
+                    pdfGerado = window.gerarRelatorioPDFBase64(dados);
+                } catch (erroPdf) {
+                    atualizarEstadoEnvioModal(false);
+                    definirFeedbackModalEmail("erro", erroPdf.message || "Erro ao gerar o PDF do relatório.");
+                    return;
+                }
+
+                fetch("/relatorios/enviar-email", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({
+                        email: email,
+                        idServidor: dados.servidor.id || dados.servidor.nome,
+                        nomeArquivo: pdfGerado.nomeArquivo,
+                        pdfBase64: pdfGerado.pdfBase64
+                    })
+                })
+                    .then(function (res) {
+                        return res.json().catch(function () { return {}; }).then(function (body) {
+                            if (!res.ok || !body.sucesso) {
+                                throw new Error(body.mensagem || body.erro || ("Falha ao enviar o e-mail (Status " + res.status + ")."));
+                            }
+                            return body;
+                        });
+                    })
+                    .then(function (resposta) {
+                        atualizarEstadoEnvioModal(false);
+                        definirFeedbackModalEmail("sucesso", resposta.mensagem || ("Relatório enviado com sucesso para " + email + "."));
+                        if (input) input.value = "";
+                    })
+                    .catch(function (erroEnvio) {
+                        console.error("Erro ao enviar relatório por e-mail:", erroEnvio);
+                        atualizarEstadoEnvioModal(false);
+                        definirFeedbackModalEmail("erro", erroEnvio.message || "Não foi possível enviar o relatório por e-mail.");
+                    });
+            }, 60);
+        }
+
+        window.addEventListener("keydown", function (event) {
+            if (event.key === "Escape") {
+                fecharModalEnviarEmail();
+            }
+        });
+
+        window.addEventListener("click", function (event) {
+            var modal = document.getElementById("modal_enviar_email");
+            if (modal && event.target === modal) {
+                fecharModalEnviarEmail();
+            }
+        });
+
+        // Informações da sessão do usuário
+        window.addEventListener("DOMContentLoaded", function () {
+            carregarDadosDiagnostico();
+
+            // Nome e avatar do operador
+            var nome = sessionStorage.getItem("NOME_USUARIO") || "Operador NOC #409";
+            var elNome = document.getElementById("nome_operador");
+            if (elNome) {
+                elNome.textContent = nome;
+            }
+
+            var elAvatar = document.getElementById("avatar_operador");
+            if (elAvatar && nome) {
+                var partes = nome.trim().split(" ");
+                var iniciais = partes[0][0] + (partes.length > 1 ? partes[partes.length - 1][0] : "");
+                elAvatar.textContent = iniciais.toUpperCase();
+            }
+        });
+
+        function sair() {
+            sessionStorage.clear();
+            window.location.href = "login.html";
+        }
+    </script>
+</body>
+
+</html>

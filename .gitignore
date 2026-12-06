@@ -1,6 +1,39 @@
-# A linha abaixo determina que o diretório node_modules não será enviado ao repositório remoto
-node_modules
+# ==========================================
+# VARIÁVEIS DE AMBIENTE E CREDENCIAIS
+# ==========================================
+.env
+.env.*
+!.env.example
+
+# ==========================================
+# DEPENDÊNCIAS
+# ==========================================
+node_modules/
 package-lock.json
 .env.secrets
 
-.github
+# ==========================================
+# CONFIGURAÇÕES LOCAIS
+# ==========================================
+.github/
+
+# ==========================================
+# ARQUIVOS TEMPORÁRIOS DE ANÁLISE PREDITIVA
+# ==========================================
+resultado-consolidado.json
+resultado-preditiva.json
+relatorio-node.pdf
+teste-relatorio.js
+relatorio-integrado.pdf
+relatorio-integrado-v2.pdf
+
+# ==========================================
+# CACHE PYTHON
+# ==========================================
+__pycache__/
+*.pyc
+
+# ==========================================
+# LOGS
+# ==========================================
+*.log

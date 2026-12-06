@@ -50,13 +50,49 @@ function obterStatusConfig(status) {
 function obterParametrosEscopo() {
     var params = new URLSearchParams();
     try {
+        var urlParams = new URLSearchParams(window.location.search);
+        var idConcUrl = urlParams.get("idConcessionaria");
+
         if (sessionStorage.FK_CONCESSIONARIA) {
             params.set("idConcessionaria", sessionStorage.FK_CONCESSIONARIA);
+        } else if (idConcUrl && /^\d+$/.test(idConcUrl)) {
+            params.set("idConcessionaria", idConcUrl);
+            if (sessionStorage.FK_EMPRESA) {
+                params.set("idEmpresa", sessionStorage.FK_EMPRESA);
+            }
         } else if (sessionStorage.FK_EMPRESA) {
             params.set("idEmpresa", sessionStorage.FK_EMPRESA);
         }
     } catch (e) { }
     return params;
+}
+
+function aplicarContextoDrillDownGestor() {
+    try {
+        var perfil = String(sessionStorage.PERFIL_USUARIO || "").toLowerCase();
+        var ehGestor = perfil === "gestor" || Number(sessionStorage.FK_TIPO_USUARIO) === 1;
+        if (!ehGestor) return;
+
+        var urlParams = new URLSearchParams(window.location.search);
+        var nomePracaUrl = urlParams.get("praca");
+        var tituloBox = document.querySelector(".page-header-titulo");
+        if (tituloBox && nomePracaUrl) {
+            var p = tituloBox.querySelector("p");
+            if (p) {
+                p.textContent = "Servidores e alertas da praça selecionada: " + nomePracaUrl;
+            }
+        }
+
+        var acoesBotoes = document.querySelector(".page-header-botoes");
+        if (acoesBotoes && !document.getElementById("btn_voltar_executiva")) {
+            var btnVoltar = document.createElement("a");
+            btnVoltar.id = "btn_voltar_executiva";
+            btnVoltar.href = "dashboard-executiva.html";
+            btnVoltar.className = "btn-novo";
+            btnVoltar.textContent = "← Overview Executivo";
+            acoesBotoes.insertBefore(btnVoltar, acoesBotoes.firstChild);
+        }
+    } catch (e) { }
 }
 
 function obterIdsAlertasLidos() {
@@ -525,9 +561,22 @@ function sair() {
 }
 
 // ===== INÍCIO =====
-preencherDadosOperador();
-carregarDadosOverview(true);
-setInterval(function () { carregarDadosOverview(false); }, 15000);
+(function inicializarOverview() {
+    var idUsuario = null;
+    try {
+        idUsuario = sessionStorage.getItem("ID_USUARIO") || sessionStorage.ID_USUARIO;
+    } catch (e) { }
+
+    if (!idUsuario) {
+        window.location.replace("login.html");
+        return;
+    }
+
+    preencherDadosOperador();
+    aplicarContextoDrillDownGestor();
+    carregarDadosOverview(true);
+    setInterval(function () { carregarDadosOverview(false); }, 15000);
+})();
 
 // ===== MODAL DE CHAMADOS JIRA =====
 function popularServidoresModal(servidorSelecionado) {
@@ -556,17 +605,17 @@ function popularServidoresModal(servidorSelecionado) {
         return;
     }
 
-    fetch(API_BASE + "/servidores/listar")
+    var paramsFallback = obterParametrosEscopo();
+    var urlFallback = API_BASE + "/monitoramento/overview" + (paramsFallback.toString() ? "?" + paramsFallback.toString() : "");
+
+    fetch(urlFallback)
         .then(function (res) {
             if (res.ok) return res.json();
             throw new Error("Falha ao buscar servidores do banco");
         })
         .then(function (dadosBanco) {
-            if (Array.isArray(dadosBanco) && dadosBanco.length > 0) {
-                renderizarOptions(dadosBanco);
-            } else {
-                renderizarOptions([]);
-            }
+            var lista = dadosBanco && Array.isArray(dadosBanco.servidores) ? dadosBanco.servidores : [];
+            renderizarOptions(lista);
         })
         .catch(function () {
             renderizarOptions([]);

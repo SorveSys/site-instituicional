@@ -1,0 +1,454 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+
+<head>
+    <meta charset="UTF-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>SorveSys | Análise Preditiva</title>
+
+    <script src="/js/sessao.js"></script>
+
+    <link rel="icon" href="/assets/LOGO_SORVESYS.png">
+    <link rel="stylesheet" href="/css/overview.css">
+    <link rel="stylesheet" href="/css/analise-preditiva.css">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap"
+        rel="stylesheet">
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+</head>
+
+<body>
+    <div class="app">
+
+        <aside class="sidebar" id="sidebar">
+
+            <div class="sidebar-topo">
+                <a href="/overview" class="sidebar-logo" title="SorveSys - Overview">
+
+                    <img src="/assets/icons/login/Logo-SorveSys-Fundo-Escuro.svg"
+                        alt="SorveSys – Monitoramento de Sistemas Rodoviários">
+
+                </a>
+            </div>
+
+            <nav class="sidebar-nav">
+                <span class="nav-secao">Principal</span>
+
+                <a href="/overview" class="nav-item">
+                    <img src="/assets/icons/overview/ICON-GRID.svg" class="ico" alt="">
+                    <span>Overview</span>
+                    <em id="nav_total">--</em>
+                </a>
+
+                <a href="#" class="nav-item">
+                    <img src="/assets/icons/overview/ICON-SERVIDORES.svg" class="ico" alt="">
+                    <span>Raio-X Conectividade</span>
+                </a>
+
+                <a href="/dashboard-termometro" class="nav-item">
+                    <img src="/assets/icons/overview/ICON-SERVIDORES.svg" class="ico" alt="">
+                    <span>Estresse Térmico dos Servidores</span>
+                </a>
+
+                <a href="/dashboardMelissa" class="nav-item">
+                    <img src="/assets/icons/overview/ICON-SERVIDORES.svg" class="ico" alt="">
+                    <span>Diagnóstico de Servidores</span>
+                </a>
+
+                <a href="/analise-preditiva" class="nav-item ativo">
+                    <img src="/assets/icons/overview/ICON-TRENDING.svg" class="ico" alt="">
+                    <span>Análise Preditiva</span>
+                </a>
+
+            </nav>
+
+            <div class="sidebar-rodape">
+                <div class="operador">
+
+                    <div class="operador-avatar" id="avatar_operador">
+                        --
+                    </div>
+
+                    <div class="operador-info">
+                        <strong id="nome_operador">--</strong>
+                        <small id="perfil_operador">--</small>
+                    </div>
+
+                    <button class="btn-sair" onclick="limparSessao()" aria-label="Sair">
+
+                        <img src="/assets/icons/overview/ICON-LOGOUT.svg" class="ico" alt="">
+
+                    </button>
+
+                </div>
+            </div>
+
+        </aside>
+
+        <main class="main preditiva-main">
+
+            <header class="pred-topo">
+                <div>
+                    <nav class="pred-breadcrumb">
+                        <a href="/overview">Overview</a>
+                        <span>/</span>
+                        <b>Análise Preditiva</b>
+                    </nav>
+
+                    <h1>Análise Preditiva</h1>
+
+                    <p>
+                        Projeção de desempenho e identificação
+                        de riscos operacionais.
+                    </p>
+                </div>
+
+                <span class="pred-modo" id="modo_analise">
+                    Modo operacional
+                </span>
+            </header>
+
+            <div class="pred-conteudo">
+
+                <!-- FILTROS -->
+                <form class="pred-card pred-filtros" id="form_analise">
+
+                    <div class="pred-campo">
+                        <label for="select_servidor">Servidor</label>
+                        <select id="select_servidor" required>
+                            <option value="">Carregando...</option>
+                        </select>
+                    </div>
+
+                    <div class="pred-campo">
+                        <label for="select_metrica">Métrica</label>
+                        <select id="select_metrica" required>
+                            <option value="">Carregando...</option>
+                        </select>
+                    </div>
+
+                    <div class="pred-campo">
+                        <label for="select_horizonte">Horizonte de previsão</label>
+
+                        <select id="select_horizonte">
+                            <option value="1">1 hora</option>
+                            <option value="2">2 horas</option>
+                            <option value="3" selected>3 horas</option>
+                            <option value="6">6 horas</option>
+                            <option value="12">12 horas</option>
+                        </select>
+                    </div>
+
+                    <button type="submit" class="pred-btn" id="btn_analisar">
+                        Gerar análise
+                    </button>
+
+                    <div class="pred-filtros-rodape">
+                        <span>Janela histórica fixa: 24 horas</span>
+
+                        <label class="pred-checkbox">
+                            <input type="checkbox" id="check_simulacao">
+                            Simulação histórica
+                        </label>
+                    </div>
+                </form>
+
+                <div class="pred-aviso" id="aviso_analise" role="status" hidden></div>
+
+
+                <!-- RELATÓRIO CONSOLIDADO -->
+                <section class="pred-card pred-relatorio">
+
+                    <div class="pred-relatorio-topo">
+
+                        <div class="pred-relatorio-identidade">
+
+                            <div class="pred-relatorio-icone">
+                                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                    stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+
+                                    <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z" />
+                                    <path d="M14 2v6h6" />
+                                    <path d="M8 17v-3" />
+                                    <path d="M12 17v-6" />
+                                    <path d="M16 17v-4" />
+
+                                </svg>
+                            </div>
+
+                            <div>
+                                <h3>Relatório de análise preditiva</h3>
+
+                                <p>
+                                    Exportação consolidada dos componentes
+                                    do servidor selecionado.
+                                </p>
+                            </div>
+
+                        </div>
+
+                        <span class="pred-status" id="relatorio_status">
+                            Aguardando
+                        </span>
+
+                    </div>
+
+                    <div class="pred-relatorio-corpo">
+
+                        <div class="pred-relatorio-indicadores">
+
+                            <div class="pred-relatorio-indicador">
+                                <span>Janela histórica</span>
+                                <strong>24h</strong>
+                            </div>
+
+                            <div class="pred-relatorio-indicador">
+                                <span>Horizonte de previsão</span>
+                                <strong id="relatorio_horizonte">3h</strong>
+                            </div>
+
+                            <div class="pred-relatorio-indicador">
+                                <span>Métricas disponíveis</span>
+                                <strong id="relatorio_metricas">--</strong>
+                            </div>
+
+                        </div>
+
+                        <div class="pred-relatorio-acoes">
+
+                            <button type="button" class="pred-btn pred-btn-secundario" id="btn_baixar_relatorio"
+                                disabled>
+
+                                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                    stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+
+                                    <path d="M12 3v12" />
+                                    <path d="m7 10 5 5 5-5" />
+                                    <path d="M5 16v4h14v-4" />
+
+                                </svg>
+
+                                <span id="texto_btn_baixar">
+                                    Baixar PDF
+                                </span>
+
+                            </button>
+
+                            <button type="button" class="pred-btn" id="btn_enviar_relatorio" disabled>
+
+                                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                    stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+
+                                    <rect x="3" y="5" width="18" height="14" rx="2" />
+
+                                    <path d="m3 7 9 6 9-6" />
+
+                                </svg>
+
+                                <span id="texto_btn_enviar">
+                                    Enviar por e-mail
+                                </span>
+
+                            </button>
+
+                        </div>
+
+                    </div>
+
+                    <div class="pred-relatorio-rodape">
+
+                        <span>
+                            O relatório inclui todas as métricas disponíveis,
+                            independentemente da métrica selecionada.
+                        </span>
+
+                        <span>
+                            Destinatário: e-mail cadastrado na sua conta.
+                        </span>
+
+                    </div>
+
+                    <div class="pred-relatorio-feedback" id="relatorio_feedback" role="status" aria-live="polite"
+                        hidden>
+                    </div>
+
+                </section>
+
+
+                <!-- INDICADORES -->
+                <section class="pred-kpis">
+
+                    <article class="pred-card pred-kpi">
+                        <span class="pred-kpi-label">Última coleta</span>
+                        <strong id="kpi_atual">--</strong>
+                        <span id="status_atual" class="pred-status">Aguardando</span>
+                    </article>
+
+                    <article class="pred-card pred-kpi">
+                        <span class="pred-kpi-label">Valor previsto</span>
+                        <strong id="kpi_previsto">--</strong>
+                        <span id="status_previsto" class="pred-status">Aguardando</span>
+                    </article>
+
+                    <article class="pred-card pred-kpi">
+                        <span class="pred-kpi-label">Taxa de variação</span>
+                        <strong id="kpi_variacao">--</strong>
+                        <small id="kpi_tendencia">Derivada primeira</small>
+                    </article>
+
+                    <article class="pred-card pred-kpi">
+                        <span class="pred-kpi-label">Tempo até o limite</span>
+                        <strong id="kpi_tempo">--</strong>
+                        <small id="kpi_tempo_desc">Limite crítico</small>
+                    </article>
+
+                </section>
+
+                <!-- GRÁFICO E DIAGNÓSTICO -->
+                <section class="pred-painel">
+
+                    <article class="pred-card pred-grafico">
+
+                        <div class="pred-card-topo">
+                            <h3>
+                                <img src="/assets/icons/overview/ICON-TRENDING.svg" class="ico" alt="">
+                                Histórico e projeção
+                            </h3>
+
+                            <span id="grafico_metrica">--</span>
+                        </div>
+
+                        <div class="pred-formulas">
+                            <span id="formula_funcao">f(t) = --</span>
+                            <span id="formula_derivada">f'(t) = --</span>
+                            <span id="formula_r2">R² = --</span>
+                        </div>
+
+                        <div class="pred-grafico-area">
+                            <canvas id="grafico_preditivo"></canvas>
+                        </div>
+
+                        <div class="pred-grafico-rodape">
+                            <span id="periodo_referencia">Aguardando análise</span>
+                            <span>t = horas relativas à referência</span>
+                        </div>
+
+                    </article>
+
+                    <article class="pred-card pred-diagnostico">
+
+                        <h3>Diagnóstico & Recomendações</h3>
+
+                        <span class="pred-status" id="diagnostico_nivel">
+                            Aguardando
+                        </span>
+
+                        <h4 id="diagnostico_titulo">
+                            Nenhuma análise realizada
+                        </h4>
+
+                        <p id="diagnostico_mensagem">
+                            Selecione um servidor e uma métrica
+                            para gerar a análise.
+                        </p>
+
+                        <div class="pred-recomendacao">
+                            <h4>Recomendação técnica</h4>
+                            <p id="diagnostico_recomendacao">--</p>
+                        </div>
+
+                        <div class="pred-limites">
+                            <h4>Limites operacionais</h4>
+
+                            <div>
+                                <span>Limite normal</span>
+                                <b id="limite_normal">--</b>
+                            </div>
+
+                            <div>
+                                <span>Limite crítico</span>
+                                <b id="limite_critico">--</b>
+                            </div>
+                        </div>
+
+                    </article>
+
+                </section>
+
+                <!-- QUALIDADE E ESTATÍSTICAS -->
+                <section class="pred-inferior">
+
+                    <article class="pred-card pred-qualidade">
+                        <h3>Qualidade do histórico</h3>
+
+                        <div class="pred-detalhes">
+                            <div>
+                                <span>Quantidade de coletas</span>
+                                <b id="qualidade_coletas">--</b>
+                            </div>
+
+                            <div>
+                                <span>Duração do histórico</span>
+                                <b id="qualidade_duracao">--</b>
+                            </div>
+
+                            <div>
+                                <span>Cobertura temporal</span>
+                                <b id="qualidade_cobertura">--</b>
+                            </div>
+
+                            <div>
+                                <span>Qualidade do ajuste</span>
+                                <b id="qualidade_ajuste">--</b>
+                            </div>
+                        </div>
+
+                        <div class="pred-barra">
+                            <div id="barra_cobertura"></div>
+                        </div>
+
+                        <small id="qualidade_mensagem">--</small>
+                    </article>
+
+                    <article class="pred-card pred-estatisticas">
+                        <h3>Estatísticas descritivas</h3>
+
+                        <div class="pred-detalhes">
+                            <div>
+                                <span>Valor médio</span>
+                                <b id="estatistica_media">--</b>
+                            </div>
+
+                            <div>
+                                <span>Valor mínimo</span>
+                                <b id="estatistica_minimo">--</b>
+                            </div>
+
+                            <div>
+                                <span>Valor máximo</span>
+                                <b id="estatistica_maximo">--</b>
+                            </div>
+
+                            <div>
+                                <span>Desvio padrão</span>
+                                <b id="estatistica_desvio">--</b>
+                            </div>
+                        </div>
+                    </article>
+
+                </section>
+
+            </div>
+        </main>
+    </div>
+
+    <script src="/js/analise-preditiva.js"></script>
+</body>
+
+</html>

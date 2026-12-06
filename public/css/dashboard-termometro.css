@@ -70,8 +70,16 @@ button {
 /* ============================================================
    SIDEBAR
 ============================================================ */
+.ico {
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+  display: inline-block;
+  vertical-align: middle;
+}
+
 .sidebar {
-  width: 230px;
+  width: 256px;
   flex-shrink: 0;
   background: var(--navy);
   color: #e2e8f0;
@@ -88,8 +96,22 @@ button {
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: 22px 20px 18px;
+  padding: 20px 24px;
   border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+}
+
+.sidebar-logo {
+  display: flex;
+  align-items: center;
+  width: 100%;
+}
+
+.sidebar-logo img {
+  height: 44px;
+  width: auto;
+  max-width: 100%;
+  display: block;
+  object-fit: contain;
 }
 
 .marca-icone {
@@ -147,7 +169,7 @@ button {
 
 .sidebar-nav {
   flex: 1;
-  padding: 20px 14px;
+  padding: 24px 12px;
   display: flex;
   flex-direction: column;
   gap: 4px;
@@ -160,7 +182,7 @@ button {
   letter-spacing: 0.8px;
   text-transform: uppercase;
   color: #64748b;
-  padding: 10px 12px 6px;
+  padding: 0 12px 12px;
   font-weight: 600;
 }
 
@@ -168,9 +190,9 @@ button {
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: 9px 12px;
+  padding: 12px;
   border-radius: 8px;
-  font-size: 13px;
+  font-size: 14.5px;
   font-weight: 500;
   color: #94a3b8;
   transition: all 0.15s ease;
@@ -182,11 +204,67 @@ button {
 }
 
 .nav-item.ativo {
-  background: rgba(249, 115, 22, 0.15);
+  background: linear-gradient(90deg, #f97316, #fb9a1a);
   color: #ffffff;
-  border-left: 3px solid var(--laranja);
-  padding-left: 9px;
   font-weight: 600;
+}
+
+.nav-item span {
+  flex: 1;
+  white-space: normal;
+  line-height: 1.3;
+}
+
+.sidebar-rodape {
+  padding: 12px;
+  border-top: 1px solid rgba(255, 255, 255, 0.07);
+}
+
+.operador {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  border-radius: 10px;
+}
+
+.operador-info {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.operador-info strong {
+  font-size: 13px;
+  color: #fff;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.operador-info small {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 9.5px;
+  color: #94a3b8;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.btn-sair {
+  background: none;
+  border: none;
+  opacity: 0.75;
+  display: flex;
+  cursor: pointer;
+}
+
+.btn-sair:hover {
+  opacity: 1;
 }
 
 .nav-item.ativo .nav-ico {
@@ -194,8 +272,8 @@ button {
 }
 
 .nav-ico {
-  width: 16px;
-  height: 16px;
+  width: 18px;
+  height: 18px;
   flex-shrink: 0;
   opacity: 0.85;
 }
@@ -204,15 +282,16 @@ button {
   margin-left: auto;
   font-style: normal;
   font-family: 'JetBrains Mono', monospace;
-  font-size: 10px;
-  padding: 2px 6px;
-  border-radius: 10px;
+  font-size: 11px;
+  font-weight: 600;
+  padding: 3px 8px;
+  border-radius: 99px;
   background: rgba(255, 255, 255, 0.08);
   color: #cbd5e1;
 }
 
 .sidebar-rodape {
-  padding: 16px 14px;
+  padding: 12px;
   border-top: 1px solid rgba(255, 255, 255, 0.07);
 }
 
@@ -220,9 +299,9 @@ button {
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 8px 10px;
+  padding: 10px 12px;
   background: rgba(255, 255, 255, 0.03);
-  border-radius: 8px;
+  border-radius: 10px;
 }
 
 .operador-avatar {
@@ -246,7 +325,7 @@ button {
 
 .operador-detalhes strong {
   display: block;
-  font-size: 12px;
+  font-size: 13px;
   color: #f1f5f9;
   white-space: nowrap;
   overflow: hidden;
@@ -255,7 +334,7 @@ button {
 
 .operador-detalhes small {
   display: block;
-  font-size: 10px;
+  font-size: 9.5px;
   color: #64748b;
 }
 

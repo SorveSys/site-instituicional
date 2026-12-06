@@ -24,46 +24,39 @@
 
         <aside class="sidebar" id="sidebar">
             <div class="sidebar-topo">
-                <div class="marca-icone">
-                    <img src="./assets/icons/home/LOGO.svg" alt="SorveSys">
-                </div>
+                <a href="/overview" class="sidebar-logo" title="SorveSys - Overview">
+                    <img src="./assets/icons/login/Logo-SorveSys-Fundo-Escuro.svg"
+                        alt="SorveSys – Monitoramento de Sistemas Rodoviários">
+                </a>
             </div>
 
             <nav class="sidebar-nav">
                 <span class="nav-secao">Principal</span>
+
                 <a href="/overview" class="nav-item ativo">
-                    <img src="./assets/icons/overview/ICON-GRID.svg" class="ico" alt="">
+                    <img src="/assets/icons/overview/ICON-GRID.svg" class="ico" alt="">
                     <span>Overview</span>
                     <em id="nav_total">0</em>
                 </a>
 
-                <a href="#" class="nav-item">
-                    <img src="./assets/icons/overview/ICON-SERVIDORES.svg" class="ico" alt="">
-                    <span>Monitoramento Alicia</span>
+                <a href="./raio-X-Conectividade.html" class="nav-item">
+                    <img src="/assets/icons/overview/ICON-SERVIDORES.svg" class="ico" alt="">
+                    <span>Raio-X Conectividade</span>
                 </a>
 
                 <a href="/dashboard-termometro" class="nav-item">
                     <img src="/assets/icons/overview/ICON-SERVIDORES.svg" class="ico" alt="">
-                    <span>Monitoramento Danilo</span>
+                    <span>Estresse Térmico dos Servidores</span>
                 </a>
 
-                <a href="#" class="nav-item">
-                    <img src="./assets/icons/overview/ICON-SERVIDORES.svg" class="ico" alt="">
-                    <span>Monitoramento Matheus</span>
+                <a href="/dashboardMelissa" class="nav-item">
+                    <img src="/assets/icons/overview/ICON-SERVIDORES.svg" class="ico" alt="">
+                    <span>Diagnóstico de Servidores</span>
                 </a>
 
-                <a href="./dashboardMelissa.html" class="nav-item">
-                    <img src="./assets/icons/overview/ICON-SERVIDORES.svg" class="ico" alt="">
-                    <span>Monitoramento Melissa</span>
-                </a>
-
-                <a href="#" class="nav-item">
-                    <img src="./assets/icons/overview/ICON-SERVIDORES.svg" class="ico" alt="">
-                    <span>Monitoramento Nicolas</span>
-                </a>
-                <a href="#" class="nav-item">
-                    <img src="./assets/icons/overview/ICON-SERVIDORES.svg" class="ico" alt="">
-                    <span>Monitoramento Rodrigo</span>
+                <a href="/analise-preditiva" class="nav-item">
+                    <img src="/assets/icons/overview/ICON-TRENDING.svg" class="ico" alt="">
+                    <span>Análise Preditiva</span>
                 </a>
             </nav>
 
@@ -105,12 +98,6 @@
                             title="Abrir chamado de suporte no Jira">
                             <img src="./assets/icons/overview/ICON-ALERTA.svg" class="ico" alt=""> Abrir Chamado
                         </button>
-                        <!-- <a href="/cadastro-usuario" class="btn-novo">
-                            <img src="./assets/icons/overview/ICON-PLUS.svg" class="ico" alt=""> Novo Usuario
-                        </a>
-                        <a href="/cadastro-servidor" class="btn-novo">
-                            <img src="./assets/icons/overview/ICON-PLUS.svg" class="ico" alt=""> Novo Servidor
-                        </a> -->
                     </div>
                 </div>
             </header>
@@ -270,7 +257,8 @@
                         </div>
                         <div class="alertas-links">
                             <button onclick="marcarLidos()">Marcar lidos</button>
-                            <a href="#secao_alertas" id="btn_ver_todos_alertas" onclick="alternarTodosAlertas(event)">Ver todos os alertas →</a>
+                            <a href="#secao_alertas" id="btn_ver_todos_alertas"
+                                onclick="alternarTodosAlertas(event)">Ver todos os alertas →</a>
                         </div>
                     </div>
                     <div id="lista_alertas"></div>

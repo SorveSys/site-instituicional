@@ -25,101 +25,54 @@
     <div class="app">
 
         <!-- SIDEBAR -->
-        <aside class="sidebar">
+        <aside class="sidebar" id="sidebar">
             <div class="sidebar-topo">
-                <div class="marca-icone">
-                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-                        stroke-linecap="round" stroke-linejoin="round">
-                        <path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"></path>
-                    </svg>
-                </div>
-                <div class="marca-info">
-                    <div class="marca-nome-linha">
-                        <span class="marca-nome">SorveSys</span>
-                        <span class="marca-noc">NOC</span>
-                    </div>
-                    <span class="marca-sub">Monitoramento Rodoviário</span>
-                </div>
+                <a href="/overview" class="sidebar-logo" title="SorveSys - Overview">
+                    <img src="/assets/icons/login/Logo-SorveSys-Fundo-Escuro.svg"
+                        alt="SorveSys – Monitoramento de Sistemas Rodoviários">
+                </a>
             </div>
 
             <nav class="sidebar-nav">
                 <span class="nav-secao">Principal</span>
 
                 <a href="/overview" class="nav-item">
-                    <svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                        <rect x="3" y="3" width="7" height="7"></rect>
-                        <rect x="14" y="3" width="7" height="7"></rect>
-                        <rect x="14" y="14" width="7" height="7"></rect>
-                        <rect x="3" y="14" width="7" height="7"></rect>
-                    </svg>
+                    <img src="/assets/icons/overview/ICON-GRID.svg" class="ico" alt="">
                     <span>Overview</span>
                     <em>9</em>
                 </a>
 
-                <a href="#" class="nav-item">
-                    <svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                        <rect x="2" y="2" width="20" height="8" rx="2" ry="2"></rect>
-                        <rect x="2" y="14" width="20" height="8" rx="2" ry="2"></rect>
-                        <line x1="6" y1="6" x2="6.01" y2="6"></line>
-                        <line x1="6" y1="18" x2="6.01" y2="18"></line>
-                    </svg>
-                    <span>Monitoramento Alicia</span>
+                <a href="/raio-X-Conectividade.html" class="nav-item">
+                    <img src="/assets/icons/overview/ICON-SERVIDORES.svg" class="ico" alt="">
+                    <span>Raio-X Conectividade</span>
                 </a>
 
                 <a href="/dashboard-termometro" class="nav-item ativo">
-                    <svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                        <path d="M14 14.76V3.5a2.5 2.5 0 0 0-5 0v11.26a4.5 4.5 0 1 0 5 0z"></path>
-                    </svg>
-                    <span>Monitoramento Danilo</span>
+                    <img src="/assets/icons/overview/ICON-SERVIDORES.svg" class="ico" alt="">
+                    <span>Estresse Térmico dos Servidores</span>
                 </a>
 
-                <a href="#" class="nav-item">
-                    <svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                        <rect x="2" y="2" width="20" height="8" rx="2" ry="2"></rect>
-                        <rect x="2" y="14" width="20" height="8" rx="2" ry="2"></rect>
-                    </svg>
-                    <span>Monitoramento Matheus</span>
+                <a href="/dashboardMelissa" class="nav-item">
+                    <img src="/assets/icons/overview/ICON-SERVIDORES.svg" class="ico" alt="">
+                    <span>Diagnóstico de Servidores</span>
                 </a>
 
-                <a href="#" class="nav-item">
-                    <svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                        <rect x="2" y="2" width="20" height="8" rx="2" ry="2"></rect>
-                        <rect x="2" y="14" width="20" height="8" rx="2" ry="2"></rect>
-                    </svg>
-                    <span>Monitoramento Melissa</span>
-                </a>
-
-                <a href="#" class="nav-item">
-                    <svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                        <rect x="2" y="2" width="20" height="8" rx="2" ry="2"></rect>
-                        <rect x="2" y="14" width="20" height="8" rx="2" ry="2"></rect>
-                    </svg>
-                    <span>Monitoramento Nicolas</span>
-                </a>
-
-                <a href="#" class="nav-item">
-                    <svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                        <rect x="2" y="2" width="20" height="8" rx="2" ry="2"></rect>
-                        <rect x="2" y="14" width="20" height="8" rx="2" ry="2"></rect>
-                    </svg>
-                    <span>Monitoramento Rodrigo</span>
+                <a href="/analise-preditiva" class="nav-item">
+                    <img src="/assets/icons/overview/ICON-TRENDING.svg" class="ico" alt="">
+                    <span>Análise Preditiva</span>
                 </a>
             </nav>
 
             <div class="sidebar-rodape">
-                <div class="operador-card">
-                    <div class="operador-avatar">OP</div>
-                    <div class="operador-detalhes">
-                        <strong>Operador #409</strong>
-                        <small>Telemetria Rodoviária</small>
+                <div class="operador">
+                    <div class="operador-avatar" id="avatar_operador">OP</div>
+                    <div class="operador-info">
+                        <strong id="nome_operador">Operador NOC</strong>
+                        <small id="perfil_operador">Telemetria Rodoviária</small>
                     </div>
-                    <button class="btn-sair-sidebar" onclick="window.location.href='/login'" title="Sair do sistema">
-                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                            stroke-width="2">
-                            <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
-                            <polyline points="16 17 21 12 16 7"></polyline>
-                            <line x1="21" y1="12" x2="9" y2="12"></line>
-                        </svg>
+                    <button type="button" class="btn-sair" onclick="window.location.href='/login'" aria-label="Sair"
+                        title="Sair do sistema">
+                        <img src="/assets/icons/overview/ICON-LOGOUT.svg" class="ico" alt="">
                     </button>
                 </div>
             </div>
@@ -157,7 +110,8 @@
                     <div class="servidores-selector-wrapper">
                         <span class="servidores-label">Servidor:</span>
                         <div class="servidores-chips-container" id="servidores_chips">
-                            <button class="chip-servidor ativo" data-id="todos" onclick="selecionarServidorChip('todos')">
+                            <button class="chip-servidor ativo" data-id="todos"
+                                onclick="selecionarServidorChip('todos')">
                                 <span class="chip-host">Todos os Servidores</span>
                             </button>
                         </div>
@@ -350,7 +304,13 @@
     </div>
 
     <!-- Script da Dashboard -->
+    <script src="/js/aly.js"></script>
     <script src="/js/dashboard-termometro.js?v=20261205-detalhes-uniformes"></script>
+    <script>
+        window.addEventListener("DOMContentLoaded", function () {
+            preencherDadosOperador();
+        });
+    </script>
 </body>
 
 </html>

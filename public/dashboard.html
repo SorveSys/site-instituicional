@@ -10,13 +10,15 @@
 
     <script src="/js/sessao.js"></script>
 
-    <link rel="icon" href="/assets/LOGO_SORVESYS.png">
-    <link rel="stylesheet" href="/css/overview.css">
-    <link rel="stylesheet" href="/css/dashboard.css">
+    <link rel="icon" href="/assets/LOGO SORVESYS.png">
+    <link rel="stylesheet" href="./css/overview.css">
+    <link rel="stylesheet" href="./css/dashboard.css">
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+    <link
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap"
+        rel="stylesheet">
 
     <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
 </head>
@@ -42,12 +44,16 @@
                     <em id="nav_total">0</em>
                 </a>
 
-                <a href="#" class="nav-item"><img src="/assets/icons/overview/ICON-SERVIDORES.svg" alt="" class="ico"><span>Monitoramento Alicia</span></a>
-                <a href="/dashboard-termometro" class="nav-item"><img src="/assets/icons/overview/ICON-SERVIDORES.svg" alt="" class="ico"><span>Monitoramento Danilo</span></a>
-                <a href="#" class="nav-item"><img src="/assets/icons/overview/ICON-SERVIDORES.svg" alt="" class="ico"><span>Monitoramento Matheus</span></a>
-                <a href="#" class="nav-item"><img src="/assets/icons/overview/ICON-SERVIDORES.svg" alt="" class="ico"><span>Monitoramento Melissa</span></a>
-                <a href="#" class="nav-item"><img src="/assets/icons/overview/ICON-SERVIDORES.svg" alt="" class="ico"><span>Monitoramento Nicolas</span></a>
-                <a href="#" class="nav-item"><img src="/assets/icons/overview/ICON-SERVIDORES.svg" alt="" class="ico"><span>Monitoramento Rodrigo</span></a>
+                <a href="#" class="nav-item"><img src="/assets/icons/overview/ICON-SERVIDORES.svg" alt=""
+                        class="ico"><span>Monitoramento Alicia</span></a>
+                <a href="/dashboard-termometro" class="nav-item"><img src="/assets/icons/overview/ICON-SERVIDORES.svg"
+                        alt="" class="ico"><span>Monitoramento Danilo</span></a>
+                <a href="/dashboardMelissa" class="nav-item"><img src="/assets/icons/overview/ICON-SERVIDORES.svg"
+                        alt="" class="ico"><span>Diagnóstico de Servidores</span></a>
+                <a href="/analise-preditiva" class="nav-item">
+                    <img src="/assets/icons/overview/ICON-TRENDING.svg" alt="" class="ico">
+                    <span>Análise Preditiva</span>
+                </a>
             </nav>
 
             <div class="sidebar-rodape">
@@ -69,7 +75,8 @@
             <header class="topo-servidor">
                 <div>
                     <nav class="breadcrumb">
-                        <a href="/overview"><img src="/assets/icons/overview/ICON-GRID.svg" alt="" class="ico mini"> Overview</a>
+                        <a href="/overview"><img src="/assets/icons/overview/ICON-GRID.svg" alt="" class="ico mini">
+                            Overview</a>
                         <span>/</span>
                         <a href="/overview#tabela">Servidores</a>
                         <span>/</span>
@@ -85,7 +92,10 @@
                 </div>
 
                 <button class="btn-exportar" onclick="exportarDados()">
-                    <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m0 0-4-4m4 4 4-4M4 20h16"/></svg>
+                    <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2"
+                        stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M12 3v12m0 0-4-4m4 4 4-4M4 20h16" />
+                    </svg>
                     Exportar Dados
                 </button>
             </header>
@@ -98,7 +108,8 @@
 
                     <article class="card grafico-card">
                         <div class="grafico-topo">
-                            <h3><img src="/assets/icons/overview/ICON-TRENDING.svg" alt="" class="ico"> Uso de CPU (Histórico)</h3>
+                            <h3><img src="/assets/icons/overview/ICON-TRENDING.svg" alt="" class="ico"> Uso de CPU
+                                (Histórico)</h3>
                             <span class="legenda"><i style="background:#ff9a1a"></i> CPU (%)</span>
                         </div>
                         <div class="grafico-area"><canvas id="grafico_cpu"></canvas></div>
@@ -106,15 +117,18 @@
 
                     <article class="card grafico-card">
                         <div class="grafico-topo">
-                            <h3><img src="/assets/icons/overview/ICON-CPU.svg" alt="" class="ico"> Alocação de Memória RAM (%)</h3>
-                            <span class="legenda"><i style="background:#ff9a1a"></i> <span id="legenda_ram">Ativa (--)</span></span>
+                            <h3><img src="/assets/icons/overview/ICON-CPU.svg" alt="" class="ico"> Alocação de Memória
+                                RAM (%)</h3>
+                            <span class="legenda"><i style="background:#ff9a1a"></i> <span id="legenda_ram">Ativa
+                                    (--)</span></span>
                         </div>
                         <div class="grafico-area"><canvas id="grafico_ram"></canvas></div>
                     </article>
 
                     <article class="card grafico-card">
                         <div class="grafico-topo">
-                            <h3><img src="/assets/icons/overview/ICON-TRENDING-DOWN.svg" alt="" class="ico"> Latência de Rede (ms)</h3>
+                            <h3><img src="/assets/icons/overview/ICON-TRENDING-DOWN.svg" alt="" class="ico"> Latência de
+                                Rede (ms)</h3>
                             <span class="selo-verde" id="selo_latencia">Média: --</span>
                         </div>
                         <p class="limite-legenda"><i></i> Limite Crítico (20ms)</p>
