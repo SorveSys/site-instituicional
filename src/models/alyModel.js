@@ -108,7 +108,7 @@ function buscarRegistros(fkConfig) {
         WHERE r.fk_config = ${Number(fkConfig)}
           AND ((${condCritico}) OR (${condModerado}))
         ORDER BY r.dt_hora DESC, r.id DESC
-        LIMIT 50;
+        LIMIT 15;
     `;
   return database.executar(instrucaoSql);
 }
@@ -147,13 +147,41 @@ function buscarAlertas(fkConfig) {
         INNER JOIN concessionaria con ON con.id = s.fk_concessionaria
         WHERE cfg.id = ${Number(fkConfig)}
         ORDER BY a.id DESC
-        LIMIT 20;
+        LIMIT 8;
     `;
   return database.executar(instrucaoSql);
 }
 
+function listarConfigsRede(idEmpresa) {
+  var filtroEmpresa = "";
+  var params = [];
+  if (idEmpresa && Number(idEmpresa) > 0) {
+    filtroEmpresa = "AND con.fk_empresa = ?";
+    params.push(Number(idEmpresa));
+  }
+
+  var instrucaoSql = `
+        SELECT
+            cfg.id AS fk_config,
+            s.id AS id_servidor,
+            CONCAT('Servidor #', s.id) AS nome_servidor,
+            s.tipo AS tipo_servidor,
+            s.ip AS ip_servidor,
+            con.nome_praca,
+            con.rodovia
+        FROM config cfg
+        INNER JOIN servidor s ON s.id = cfg.fk_servidor
+        INNER JOIN concessionaria con ON con.id = s.fk_concessionaria
+        WHERE cfg.fk_componente = 4
+          ${filtroEmpresa}
+        ORDER BY s.id ASC;
+    `;
+  return database.executar(instrucaoSql, params);
+}
+
 module.exports = {
   buscarConfigRedeAtiva,
+  listarConfigsRede,
   buscarOperadorPorId,
   buscarRegistros,
   buscarSerieMetrica,

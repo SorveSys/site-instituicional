@@ -8,14 +8,29 @@ _Implementação de Referência para o seu Projeto de Primeiro Semestre_
 
 # Como usar
 
+## Envio do relatório PDF por email
+
+Ao clicar em Exportar relatório PDF, a dashboard pergunta se deseja baixar o arquivo ou enviá-lo por email. O download funciona sem credenciais. Para email, o PDF é criado por `scripts/enviar_relatorio_email.py` e enviado pelo SMTP do Google. Configure `.env.secrets` localmente (o arquivo é ignorado pelo Git):
+
+```
+SMTP_HOST=smtp.gmail.com
+SMTP_PORT=587
+SMTP_SECURE=false
+SMTP_USER=seu-usuario-google
+SMTP_PASS=sua-senha-de-app
+SMTP_FROM=seu-endereco-remetente
+```
+
+Use a senha de app da conta Google em `SMTP_PASS`. O campo `SMTP_FROM` aceita um email ou um formato `Nome <email>`. O destinatário vem de `sessionStorage.EMAIL_USUARIO`, preenchido no login. `APP_HOST` não é necessário para essa integração. Em produção, configure as mesmas variáveis no ambiente do servidor. O servidor usa `py` no Windows e `python3` nos demais sistemas; configure `PYTHON_EXECUTABLE` se precisar indicar outro executável. Reinicie o servidor Node.js após salvar as configurações.
+
 1. Clone este repositório em sua máquina.
 
-
 1. Crie, no Banco de Dados, as tabelas necessárias para o funcionamento deste projeto.
+
 - Siga as instruções no arquivo **/src/database/script-tabelas.sql**
 
-
 3. Acesse o arquivo **app.js** e parametrize o ambiente.
+
 - Se você estiver utilizando o Ambiente de Produção (remoto), comente a linha 2 e deixe habilitada a linha 1 onde está o valor **var ambiente_processo = 'producao';**
 - Se você estiver utilizando o Ambiente de Desenvolvimento (local), comente a linha 1 e deixe habilitada a linha 2 onde está o valor **var ambiente_processo = 'desenvolvimento';**
 
@@ -25,7 +40,8 @@ _Implementação de Referência para o seu Projeto de Primeiro Semestre_
 
 ```
 npm i
-``` 
+```
+
 _O comando acima irá instalar as bibliotecas necessárias para o funcionamento do projeto. As bibliotecas a serem instaladas estão listadas no arquivo **package.json** então é muito importante que este não seja alterado. Será criada uma nova pasta/diretório chamado **node_modules** quando o comando for finalizado, que é onde as bibliotecas estão localizadas. Não altere a pasta/diretório._
 
 Para gerar relatórios PDF, instale também as dependências Python:
@@ -38,7 +54,7 @@ python -m pip install -r scripts/requirements.txt
 
 ```
 npm start
-``` 
+```
 
 _O comando acima irá iniciar seu projeto e efetuar os comandos de acordo com a sua parametrização feita nos passos anteriores._
 
@@ -48,7 +64,7 @@ _O comando acima irá iniciar seu projeto e efetuar os comandos de acordo com a 
 
 ## Adicionar novo recurso ao projeto
 
-**"Recurso? O que é?"** Enquanto no Banco de Dados chamamos as tabelas de "entidades", quando tratamos de desenvolvimento WEB usamos a palavra "recurso" para se referir a algo que podemos criar, ler, atualizar ou deletar [1]. Estas ações são conhecidas como CRUD: Create, Read, Update e Delete. Para acessar cada ação, usamos os métodos HTTP: POST, GET, PUT e DELETE [2]. (Há outros verbos, porém com estes já conseguimos efetuar CRUDs). 
+**"Recurso? O que é?"** Enquanto no Banco de Dados chamamos as tabelas de "entidades", quando tratamos de desenvolvimento WEB usamos a palavra "recurso" para se referir a algo que podemos criar, ler, atualizar ou deletar [1]. Estas ações são conhecidas como CRUD: Create, Read, Update e Delete. Para acessar cada ação, usamos os métodos HTTP: POST, GET, PUT e DELETE [2]. (Há outros verbos, porém com estes já conseguimos efetuar CRUDs).
 
 **Tabela para ajudar a fazer a associação**
 
@@ -90,23 +106,21 @@ _O comando acima irá iniciar seu projeto e efetuar os comandos de acordo com a 
   </tr>
 </table>
 
-_* Você verá o verbo HTTP sendo apontado nos arquivos em /routes_
+_\* Você verá o verbo HTTP sendo apontado nos arquivos em /routes_
 
 **"E no meu projeto, o que seria um recurso?"** Em web-data-viz manipulamos os recursos **usuário**, **aviso** e **medida**. Podemos conferir isso vendo para quais entidades foram criados os caminhos de inserção e captura de dados, que envolve os diretórios **routes**, **controllers** e **models**.
 
 Abaixo, uma figura que ajuda a compreender o caminho percorrido para, por exemplo, efetuar o cadastro de um usuário:
 
-
 ![image](https://github.com/user-attachments/assets/d576f178-0da6-437e-b5c9-658e3ebaf6ca)
 
+**Entendi o que é um recurso e gostaria de adicionar um novo ao meu projeto! Como faz?**
 
-
-**Entendi o que é um recurso e gostaria de adicionar um novo ao meu projeto! Como faz?**  
-- Primeiro, crie a tabela no Banco de Dados referente a este recurso. Exemplos de recursos comuns de serem adicionados ao projeto no primeiro semestre: Silo, Aquário, Sala, Andar, Endereço, Mercado, Prateleira, Unidade, Carro, Caminhão...  
-- Assim que criada a tabela, faça todo o caminho de **front-end → routes → controllers → models** replicando o que já existe!  
-- Exemplo, se você quiser a funcionalidade de adicionar um novo Aquário, deve criar arquivos referentes ao aquario nos diretórios e replicar também as funções.  
+- Primeiro, crie a tabela no Banco de Dados referente a este recurso. Exemplos de recursos comuns de serem adicionados ao projeto no primeiro semestre: Silo, Aquário, Sala, Andar, Endereço, Mercado, Prateleira, Unidade, Carro, Caminhão...
+- Assim que criada a tabela, faça todo o caminho de **front-end → routes → controllers → models** replicando o que já existe!
+- Exemplo, se você quiser a funcionalidade de adicionar um novo Aquário, deve criar arquivos referentes ao aquario nos diretórios e replicar também as funções.
 - Dica: A implementação de AVISO já contém o CRUD completo! :wink:
- 
+
 ### Fontes bibliográficas
 
 [1] https://datatracker.ietf.org/doc/html/rfc2396  

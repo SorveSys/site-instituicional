@@ -25,6 +25,7 @@ function listar() {
             c.motivo,
             c.descricao,
             c.status_chamado,
+            c.origem,
             c.dt_abertura,
             c.fk_usuario,
             u.nome AS nome_usuario,
@@ -35,7 +36,7 @@ function listar() {
             con.nome_praca,
             con.rodovia
         FROM chamado AS c
-        JOIN usuario AS u ON c.fk_usuario = u.id
+        LEFT JOIN usuario AS u ON c.fk_usuario = u.id
         JOIN servidor AS s ON c.fk_servidor = s.id
         JOIN concessionaria AS con ON s.fk_concessionaria = con.id
         ORDER BY c.id DESC;
@@ -53,6 +54,7 @@ function listarPorEmpresa(idEmpresa) {
             c.motivo,
             c.descricao,
             c.status_chamado,
+            c.origem,
             c.dt_abertura,
             c.fk_usuario,
             u.nome AS nome_usuario,
@@ -63,7 +65,7 @@ function listarPorEmpresa(idEmpresa) {
             con.nome_praca,
             con.rodovia
         FROM chamado AS c
-        JOIN usuario AS u ON c.fk_usuario = u.id
+        LEFT JOIN usuario AS u ON c.fk_usuario = u.id
         JOIN servidor AS s ON c.fk_servidor = s.id
         JOIN concessionaria AS con ON s.fk_concessionaria = con.id
         WHERE con.fk_empresa = ? OR u.fk_empresa = ?
@@ -82,6 +84,7 @@ function listarPorServidor(idServidor) {
             c.motivo,
             c.descricao,
             c.status_chamado,
+            c.origem,
             c.dt_abertura,
             c.fk_usuario,
             u.nome AS nome_usuario,
@@ -92,7 +95,7 @@ function listarPorServidor(idServidor) {
             con.nome_praca,
             con.rodovia
         FROM chamado AS c
-        JOIN usuario AS u ON c.fk_usuario = u.id
+        LEFT JOIN usuario AS u ON c.fk_usuario = u.id
         JOIN servidor AS s ON c.fk_servidor = s.id
         JOIN concessionaria AS con ON s.fk_concessionaria = con.id
         WHERE c.fk_servidor = ?
@@ -111,6 +114,7 @@ function buscarPorChaveJira(chaveJira) {
             c.motivo,
             c.descricao,
             c.status_chamado,
+            c.origem,
             c.dt_abertura,
             c.fk_usuario,
             c.fk_servidor
@@ -130,6 +134,7 @@ function buscarPorId(id) {
             c.motivo,
             c.descricao,
             c.status_chamado,
+            c.origem,
             c.dt_abertura,
             c.fk_usuario,
             c.fk_servidor

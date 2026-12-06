@@ -1,9 +1,13 @@
 var dadosResumoAtual = null;
 var listaRankingCompleto = [];
+var sessaoAtual = null;
 var chartSaude = null;
 var chartIncidentes7d = null;
 var chartHistoricoSla = null;
 var carregandoResumo = false;
+var exportandoRelatorio = false;
+var timerFeedback = null;
+var feedbackFixoRelatorio = false;
 
 var COR_CRITICO = "#DC2626";
 var COR_ALERTA = "#D97706";
@@ -95,17 +99,49 @@ function atualizarHoraDisplay(isoData) {
     }
 }
 
-function exibirFeedback(mensagem, tipo) {
+function exibirFeedback(mensagem, tipo, opcoes) {
     var box = document.getElementById("exec_feedback");
     if (!box) return;
+
+    var cfg = opcoes || {};
+
+    if (timerFeedback) {
+        clearTimeout(timerFeedback);
+        timerFeedback = null;
+    }
+
     if (!mensagem) {
+        if (!cfg.forcar && feedbackFixoRelatorio) {
+            return;
+        }
+        feedbackFixoRelatorio = false;
         box.style.display = "none";
-        box.textContent = "";
+        box.innerHTML = "";
         return;
     }
-    box.className = "exec-feedback" + (tipo === "erro" ? " erro" : "");
-    box.textContent = mensagem;
-    box.style.display = "block";
+
+    feedbackFixoRelatorio = Boolean(cfg.persistirNoRefresh);
+
+    var classeTipo = "";
+    if (tipo === "erro" || tipo === "sucesso" || tipo === "info" || tipo === "aviso") {
+        classeTipo = " " + tipo;
+    }
+
+    box.className = "exec-feedback" + classeTipo;
+    box.innerHTML =
+        "<span>" + escaparHtml(mensagem) + "</span>" +
+        '<button type="button" class="exec-feedback-close" onclick="fecharFeedback()" aria-label="Fechar aviso">&times;</button>';
+    box.style.display = "flex";
+
+    if (cfg.autoFecharMs && cfg.autoFecharMs > 0) {
+        timerFeedback = setTimeout(function () {
+            fecharFeedback();
+        }, cfg.autoFecharMs);
+    }
+}
+
+function fecharFeedback() {
+    exibirFeedback("", null, { forcar: true });
 }
 
 function montarTextoPraca(p) {
@@ -622,82 +658,138 @@ function alternarMenuExportacao(event) {
     if (btn) btn.setAttribute("aria-expanded", String(aberto));
 }
 
+function definirEstadoExportacao(emAndamento, textoBotao) {
+    exportandoRelatorio = emAndamento;
+    var btn = document.getElementById("btn_exportar_menu");
+    if (!btn) return;
+
+    if (!btn.dataset.htmlOriginal) {
+        btn.dataset.htmlOriginal = btn.innerHTML;
+    }
+
+    btn.disabled = emAndamento;
+    if (emAndamento) {
+        btn.innerHTML =
+            '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">' +
+                '<path d="M12 3v12m0 0-4-4m4 4 4-4M4 20h16"/>' +
+            "</svg>" +
+            escaparHtml(textoBotao || "Exportando...");
+    } else if (btn.dataset.htmlOriginal) {
+        btn.innerHTML = btn.dataset.htmlOriginal;
+    }
+}
+
+function enviarCopiaRelatorioEmail(formato, payloadArquivo) {
+    var formatoLabel = String(formato || "").toUpperCase();
+
+    exibirFeedback(
+        "Relatório " + formatoLabel + " baixado com sucesso! Enviando cópia automaticamente para o e-mail do grupo...",
+        "info",
+        { persistirNoRefresh: true }
+    );
+
+    var corpo = {
+        formato: String(formato || "").toLowerCase(),
+        nomeArquivo: payloadArquivo.nomeArquivo,
+        resumo: dadosResumoAtual && dadosResumoAtual.kpis ? dadosResumoAtual.kpis : {}
+    };
+
+    if (corpo.formato === "pdf") {
+        corpo.pdfBase64 = payloadArquivo.pdfBase64;
+    } else {
+        corpo.csvConteudo = payloadArquivo.csvConteudo;
+    }
+
+    return apiGerenciamento("/relatorios/executiva/enviar-email", {
+        method: "POST",
+        body: JSON.stringify(corpo)
+    })
+        .then(function (resposta) {
+            var destino = resposta && resposta.destinatario ? " (" + resposta.destinatario + ")" : "";
+            exibirFeedback(
+                "Relatório " + formatoLabel + " baixado localmente e cópia enviada para o e-mail do grupo" + destino + ".",
+                "sucesso",
+                { persistirNoRefresh: true, autoFecharMs: 12000 }
+            );
+        })
+        .catch(function (erroEnvio) {
+            console.error("Erro ao enviar cópia do relatório executivo por e-mail:", erroEnvio);
+            exibirFeedback(
+                "Relatório " + formatoLabel + " baixado localmente, mas não foi possível enviar a cópia por e-mail: " +
+                (erroEnvio && erroEnvio.message ? erroEnvio.message : "verifique a configuração SMTP."),
+                "aviso",
+                { persistirNoRefresh: true }
+            );
+        });
+}
+
 function exportarCsv() {
     var dropdown = document.getElementById("export_dropdown");
     if (dropdown) dropdown.classList.remove("aberto");
 
+    if (exportandoRelatorio) return;
+
     if (!dadosResumoAtual) {
-        alert("Aguarde o carregamento dos dados antes de exportar.");
+        exibirFeedback("Aguarde o carregamento dos dados antes de exportar.", "aviso", { persistirNoRefresh: true });
         return;
     }
 
+    if (!window.ExecutivaRelatorio || typeof window.ExecutivaRelatorio.baixarCsv !== "function") {
+        exibirFeedback("Módulo de exportação indisponível. Recarregue a página e tente novamente.", "erro", { persistirNoRefresh: true });
+        return;
+    }
+
+    definirEstadoExportacao(true, "Gerando CSV...");
+
     apiGerenciamento("/monitoramento/executiva/ranking")
         .then(function (dadosRanking) {
-            var k = dadosResumoAtual.kpis || {};
             var pracas = Array.isArray(dadosRanking.pracas) ? dadosRanking.pracas : (dadosResumoAtual.topPracas || []);
-
-            var linhas = [
-                "RESUMO EXECUTIVO SORVESYS",
-                "Pracas_Criticas;Total_Pracas;Delta_vs_Ontem;Alertas_Ativos;Alertas_Criticos;Alertas_Moderados;Hardware_Afetado_Unico;Disponibilidade_SLA(%);Meta_SLA(%)",
-                [
-                    k.pracasCriticas || 0,
-                    k.totalPracas || 0,
-                    k.deltaCriticasOntem || 0,
-                    k.alertasAtivosTotal || 0,
-                    k.alertasCriticos || 0,
-                    k.alertasModerados || 0,
-                    k.hardwareAfetadoUnico || 0,
-                    String(k.disponibilidadePct || 0).replace(".", ","),
-                    String(k.metaSlaPct || 99.5).replace(".", ",")
-                ].join(";"),
-                "",
-                "RANKING DE CRITICIDADE POR PRACA",
-                "Posicao;Praca;Rodovia;Km;Cidade;UF;Status;Score_Criticidade;Alertas_Ativos;Criticos;Moderados;Hardware_Afetado;Disponibilidade_24h(%);Ticket_Jira"
-            ];
-
-            pracas.forEach(function (p) {
-                linhas.push([
-                    "#" + p.posicao,
-                    p.nome_praca || "",
-                    p.rodovia || "",
-                    p.km !== null && p.km !== undefined ? String(p.km).replace(".", ",") : "",
-                    p.cidade || "",
-                    p.uf || "",
-                    p.status_label || "",
-                    p.score_criticidade || 0,
-                    p.alertas_ativos || 0,
-                    p.alertas_criticos || 0,
-                    p.alertas_moderados || 0,
-                    p.componentes_afetados || 0,
-                    String(p.disponibilidade_pct || 0).replace(".", ","),
-                    p.chave_jira || "-"
-                ].join(";"));
-            });
-
-            var blob = new Blob(["\uFEFF" + linhas.join("\n")], { type: "text/csv;charset=utf-8;" });
-            var url = URL.createObjectURL(blob);
-            var link = document.createElement("a");
-            var agora = new Date();
-            var carimbo = agora.getFullYear() + pad2(agora.getMonth() + 1) + pad2(agora.getDate()) +
-                "-" + pad2(agora.getHours()) + pad2(agora.getMinutes());
-
-            link.href = url;
-            link.download = "sorvesys-overview-executivo-" + carimbo + ".csv";
-            document.body.appendChild(link);
-            link.click();
-            document.body.removeChild(link);
-            URL.revokeObjectURL(url);
+            var resultadoCsv = window.ExecutivaRelatorio.baixarCsv(dadosResumoAtual, pracas);
+            definirEstadoExportacao(true, "Enviando e-mail...");
+            return enviarCopiaRelatorioEmail("csv", resultadoCsv);
         })
         .catch(function (erro) {
-            alert("Erro ao exportar CSV: " + erro.message);
+            console.error("Erro ao exportar CSV:", erro);
+            exibirFeedback("Erro ao exportar CSV: " + (erro.message || "tente novamente."), "erro", { persistirNoRefresh: true });
+        })
+        .finally(function () {
+            definirEstadoExportacao(false);
         });
 }
 
 function exportarPdf() {
     var dropdown = document.getElementById("export_dropdown");
     if (dropdown) dropdown.classList.remove("aberto");
+
+    if (exportandoRelatorio) return;
+
+    if (!dadosResumoAtual) {
+        exibirFeedback("Aguarde o carregamento dos dados antes de exportar.", "aviso", { persistirNoRefresh: true });
+        return;
+    }
+
+    if (!window.ExecutivaRelatorio || typeof window.ExecutivaRelatorio.baixarPdf !== "function") {
+        exibirFeedback("Módulo de geração de PDF indisponível. Recarregue a página e tente novamente.", "erro", { persistirNoRefresh: true });
+        return;
+    }
+
     atualizarHoraDisplay();
-    window.print();
+    definirEstadoExportacao(true, "Gerando PDF...");
+
+    apiGerenciamento("/monitoramento/executiva/ranking")
+        .then(function (dadosRanking) {
+            var pracas = Array.isArray(dadosRanking.pracas) ? dadosRanking.pracas : (dadosResumoAtual.topPracas || []);
+            var resultadoPdf = window.ExecutivaRelatorio.baixarPdf(dadosResumoAtual, pracas, sessaoAtual);
+            definirEstadoExportacao(true, "Enviando e-mail...");
+            return enviarCopiaRelatorioEmail("pdf", resultadoPdf);
+        })
+        .catch(function (erro) {
+            console.error("Erro ao exportar PDF:", erro);
+            exibirFeedback("Erro ao exportar PDF: " + (erro.message || "tente novamente."), "erro", { persistirNoRefresh: true });
+        })
+        .finally(function () {
+            definirEstadoExportacao(false);
+        });
 }
 
 document.addEventListener("click", function () {
@@ -716,6 +808,7 @@ document.addEventListener("keydown", function (event) {
 (function iniciarDashboardExecutiva() {
     var sessao = exigirSessaoGestor();
     if (!sessao) return;
+    sessaoAtual = sessao;
 
     var elSubPrint = document.getElementById("print_subtitulo");
     if (elSubPrint && sessao.empresa) {

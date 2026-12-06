@@ -43,7 +43,7 @@
 
         <a href="/dashboard-termometro" class="nav-item">
           <img src="/assets/icons/overview/ICON-SERVIDORES.svg" class="ico" alt="" />
-          <span>Monitoramento Danilo</span>
+          <span>Estresse Térmico dos Servidores</span>
         </a>
 
         <a href="/dashboardMelissa" class="nav-item">
@@ -89,6 +89,9 @@
         </div>
 
         <div class="topo-dir">
+          <select id="seletorServidor" class="seletor-servidor" aria-label="Selecionar servidor monitorado">
+            <option value="">Carregando servidores...</option>
+          </select>
           <span class="atualizacao">Atualizado: <strong id="ultimaAtualizacao">Carregando...</strong></span>
           <button id="btnRecarregar" type="button" class="btn">Atualizar</button>
           <button id="btnGerarPdf" type="button" class="btn btn-primario">Gerar Relatório PDF</button>
@@ -112,8 +115,10 @@
             <span class="kpi-titulo">Latência (ms)</span>
             <div class="kpi-icone"><img src="/assets/icons/overview/ICON-ALERTA.svg" class="ico" alt="" /></div>
           </div>
-          <div class="kpi-numero"><strong id="kpiLatencia">0.0</strong><span id="badgeMediaLatencia">Média: 0.0 ms</span></div>
-          <p class="kpi-desc"><img src="/assets/icons/overview/ICON-TRENDING.svg" class="ico mini" alt="" /> Limite crítico: &gt; 20 ms</p>
+          <div class="kpi-numero"><strong id="kpiLatencia">0.0</strong><span id="badgeMediaLatencia">Média: 0.0
+              ms</span></div>
+          <p class="kpi-desc"><img src="/assets/icons/overview/ICON-TRENDING.svg" class="ico mini" alt="" /> Limite
+            crítico: &gt; 20 ms</p>
           <div class="kpi-barra"><i id="barraLatencia"></i></div>
         </article>
 
@@ -162,7 +167,7 @@
       <section class="grade-inferior">
         <article class="card">
           <div class="card-cabecalho">
-            <h2>Registros de Monitoramento (<span id="qtdRegistros">0</span>)</h2>
+            <h2>Registros de Monitoramento</h2>
             <div class="filtros">
               <input id="campoBusca" type="search" placeholder="Buscar por métrica, valor ou data..." />
               <select id="filtroStatus">
@@ -193,8 +198,16 @@
         </article>
 
         <article class="card">
-          <div class="card-cabecalho">
-            <h2>Alertas (<span id="qtdAlertas">0</span>)</h2>
+          <div class="alertas-topo">
+            <div>
+              <h2>Alertas Recentes <span class="contador amarelo" id="contadorAlertas">0 eventos</span></h2>
+              <p>Últimos eventos de rede detectados pelo agente</p>
+            </div>
+            <div class="alertas-links">
+              <button type="button" onclick="marcarAlertasLidos()">Marcar lidos</button>
+              <a href="#listaAlertas" id="btnVerTodosAlertas" onclick="alternarTodosAlertas(event)">Ver todos os alertas
+                →</a>
+            </div>
           </div>
           <div id="listaAlertas" class="lista-alertas">
             <p class="vazio">Carregando alertas...</p>
@@ -207,15 +220,20 @@
   <script>
     const paramsUrl = new URLSearchParams(window.location.search);
     const fkConfigQuery = paramsUrl.get("fkConfig");
-    const ENDPOINT_DASHBOARD = fkConfigQuery
-      ? `/api/aly/dashboard?fkConfig=${Number(fkConfigQuery)}`
-      : `/api/aly/dashboard`;
     const INTERVALO_MS = 5000;
 
-    let fkConfigAtual = Number(fkConfigQuery) || 4;
+    let fkConfigAtual = fkConfigQuery ? Number(fkConfigQuery) : null;
     let todosRegistros = [];
+    let todosAlertas = [];
+    let mostrarTodosAlertas = false;
     let chartLatencia = null;
     let chartPerda = null;
+
+    function obterEndpointDashboard() {
+      return fkConfigAtual
+        ? `/api/aly/dashboard?fkConfig=${Number(fkConfigAtual)}`
+        : `/api/aly/dashboard`;
+    }
 
     // --- Menu mobile ---
     const btnMenuMobile = document.getElementById("btnMenuMobile");
@@ -345,6 +363,7 @@
         fkConfigAtual = Number(cfg.fkConfig);
       }
 
+      preencherSeletorServidores(dados.servidores || [], fkConfigAtual);
       preencherDadosOperador(dados);
 
       const nomeSrv = cfg.servidor || "-";
@@ -492,52 +511,132 @@
       return r.metrica || "-";
     }
 
+    function obterIdsAlertasLidos() {
+      try {
+        const salvo = localStorage.getItem("sorvesys_raiox_alertas_lidos");
+        const arr = salvo ? JSON.parse(salvo) : [];
+        return Array.isArray(arr) ? arr : [];
+      } catch (e) {
+        return [];
+      }
+    }
+
+    function salvarIdsAlertasLidos(ids) {
+      try {
+        localStorage.setItem("sorvesys_raiox_alertas_lidos", JSON.stringify(ids));
+      } catch (e) { }
+    }
+
+    function marcarAlertasLidos() {
+      const lidos = obterIdsAlertasLidos();
+      todosAlertas.forEach((a) => {
+        if (lidos.indexOf(a.id) === -1) lidos.push(a.id);
+      });
+      salvarIdsAlertasLidos(lidos);
+      renderizarAlertas(todosAlertas);
+    }
+
+    function alternarTodosAlertas(event) {
+      if (event) event.preventDefault();
+      mostrarTodosAlertas = !mostrarTodosAlertas;
+      const lista = document.getElementById("listaAlertas");
+      const btn = document.getElementById("btnVerTodosAlertas");
+      if (lista) {
+        lista.classList.toggle("expandida", mostrarTodosAlertas);
+        if (!mostrarTodosAlertas) lista.scrollTop = 0;
+      }
+      if (btn) {
+        btn.textContent = mostrarTodosAlertas ? "Mostrar recentes ↑" : "Ver todos os alertas →";
+      }
+    }
+
     function renderizarAlertas(alertas) {
+      todosAlertas = Array.isArray(alertas) ? alertas : [];
       const lista = document.getElementById("listaAlertas");
       if (!lista) return;
 
-      const qtdEl = document.getElementById("qtdAlertas");
-      if (qtdEl) qtdEl.textContent = String(alertas.length);
+      const lidos = obterIdsAlertasLidos();
+      const naoLidos = todosAlertas.filter((a) => lidos.indexOf(a.id) === -1).length;
+      const contadorEl = document.getElementById("contadorAlertas");
+      if (contadorEl) {
+        contadorEl.textContent = `${naoLidos} ${naoLidos === 1 ? "evento" : "eventos"}`;
+      }
 
-      if (!alertas.length) {
+      if (!todosAlertas.length) {
         lista.innerHTML = `
       <div class="alerta-item">
-        <div class="alerta-icone"><img src="/assets/icons/overview/ICON-ALERTA.svg" class="ico" alt="Alerta" /></div>
+        <span class="alerta-icone atencao"><img src="/assets/icons/overview/ICON-WIFIOUT.svg" alt="" class="ico" /></span>
         <div class="alerta-corpo">
           <div class="alerta-linha">
             <strong>Sem alertas recentes</strong>
-            <span class="selo">Aguardando</span>
+            <span class="selo atencao">Aguardando</span>
           </div>
           <p>Nenhum evento crítico registrado neste ciclo.</p>
-          <small class="mono">Monitoramento contínuo de rede</small>
+          <small><img src="/assets/icons/overview/ICON-RELOGIO.svg" alt="" class="ico mini" /> Monitoramento contínuo de rede</small>
         </div>
       </div>
     `;
         return;
       }
 
-      lista.innerHTML = alertas.map((a) => `
-    <div class="alerta-item">
-      <div class="alerta-icone"><img src="/assets/icons/overview/ICON-ALERTA.svg" class="ico" alt="Alerta" /></div>
+      lista.innerHTML = todosAlertas.map((a) => {
+        const ehLido = lidos.indexOf(a.id) >= 0;
+        const cat = String(a.categoria || "Critico").toLowerCase();
+        const classeNivel = cat === "critico" ? "critico" : (cat === "normal" ? "resolvido" : "atencao");
+        const rotuloNivel = cat === "critico" ? "CRÍTICO" : (cat === "normal" ? "NORMAL" : "ATENÇÃO");
+        const iconeHtml = classeNivel === "resolvido"
+          ? '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="#16a34a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="m8 12 3 3 5-6"/></svg>'
+          : '<img src="/assets/icons/overview/ICON-WIFIOUT.svg" alt="" class="ico" />';
+        return `
+    <div class="alerta-item${ehLido ? " lido" : ""}">
+      <span class="alerta-icone ${classeNivel}">${iconeHtml}</span>
       <div class="alerta-corpo">
         <div class="alerta-linha">
-          <strong>${formatarTipoServidor(a.tipo_servidor)} · ${a.praca || "-"}</strong>
-          <span class="selo">${a.categoria || "Critico"}</span>
+          <strong>${formatarTipoServidor(a.tipo_servidor)} • ${a.praca || "-"}</strong>
+          <span class="selo ${classeNivel}">${rotuloNivel}</span>
         </div>
         <p>${a.descricao}</p>
-        <small class="mono">${a.dt_hora}</small>
+        <small><img src="/assets/icons/overview/ICON-RELOGIO.svg" alt="" class="ico mini" /> ${a.dt_hora}</small>
       </div>
     </div>
-  `).join("");
+  `;
+      }).join("");
+    }
+
+    function preencherSeletorServidores(servidores, fkSelecionada) {
+      const select = document.getElementById("seletorServidor");
+      if (!select) return;
+
+      if (!Array.isArray(servidores) || !servidores.length) {
+        select.innerHTML = `<option value="${fkSelecionada || ""}">Nenhum servidor</option>`;
+        return;
+      }
+
+      const assinatura = servidores.map((s) => `${s.fk_config}:${s.ip_servidor}`).join("|");
+      if (select.dataset.assinatura !== assinatura) {
+        select.innerHTML = servidores.map((s) => {
+          const tipo = formatarTipoServidor(s.tipo_servidor);
+          const ip = s.ip_servidor ? ` (${s.ip_servidor})` : "";
+          const praca = s.nome_praca ? ` · ${s.nome_praca}` : "";
+          return `<option value="${s.fk_config}">${tipo}${ip}${praca}</option>`;
+        }).join("");
+        select.dataset.assinatura = assinatura;
+      }
+
+      if (fkSelecionada) {
+        select.value = String(fkSelecionada);
+      }
     }
 
     async function carregarDados() {
       try {
         const headers = {};
         const idUsuario = sessionStorage.getItem("ID_USUARIO");
+        const idEmpresa = sessionStorage.getItem("ID_EMPRESA");
         if (idUsuario) headers["x-usuario-id"] = idUsuario;
+        if (idEmpresa) headers["x-empresa-id"] = idEmpresa;
 
-        const resp = await fetch(ENDPOINT_DASHBOARD, { cache: "no-store", headers });
+        const resp = await fetch(obterEndpointDashboard(), { cache: "no-store", headers });
         if (!resp.ok) {
           const corpo = await resp.json().catch(() => ({}));
           throw new Error(corpo.erro || `HTTP ${resp.status}`);
@@ -549,6 +648,15 @@
       }
     }
 
+    document.getElementById("seletorServidor")?.addEventListener("change", function (e) {
+      const novoFk = Number(e.target.value);
+      if (!novoFk) return;
+      fkConfigAtual = novoFk;
+      const url = new URL(window.location.href);
+      url.searchParams.set("fkConfig", String(novoFk));
+      window.history.replaceState({}, "", url.toString());
+      carregarDados();
+    });
     document.getElementById("campoBusca")?.addEventListener("input", renderizarTabela);
     document.getElementById("filtroStatus")?.addEventListener("change", renderizarTabela);
     document.getElementById("btnRecarregar")?.addEventListener("click", carregarDados);
@@ -590,6 +698,7 @@
       const btnEmail = document.getElementById("btnRelatorioEmail");
       const horas = Number(document.getElementById("relatorioHoras")?.value) || 24;
       const idEmpresa = Number(sessionStorage.getItem("ID_EMPRESA")) || null;
+      const idUsuario = Number(sessionStorage.getItem("ID_USUARIO")) || null;
       const destinatario = (document.getElementById("relatorioEmail")?.value || "").trim();
 
       if (modo === "email" && (!destinatario || !destinatario.includes("@"))) {
@@ -616,6 +725,7 @@
             horas,
             fkConfig: fkConfigAtual,
             idEmpresa,
+            idUsuario,
             destinatario: modo === "email" ? destinatario : null
           })
         });

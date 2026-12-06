@@ -26,14 +26,14 @@ document.addEventListener("DOMContentLoaded", function () {
 });
 
 function configurarEventos() {
-    // Toggle Período (1h, 6h, 24h, 7d)
+    // Toggle Período (1h, 6h, 24h, 7d) - Atualiza TODA a dashboard (KPIs, IET, Gráficos, Dispersão, Ranking e Tabela)
     const botoesPeriodo = document.querySelectorAll(".period-btn");
     botoesPeriodo.forEach(function (btn) {
         btn.addEventListener("click", function () {
             botoesPeriodo.forEach(b => b.classList.remove("ativo"));
             this.classList.add("ativo");
             periodoSelecionado = this.getAttribute("data-periodo");
-            atualizarHistorico();
+            atualizarDashboard();
         });
     });
 
@@ -48,10 +48,99 @@ function configurarEventos() {
     // Exportar Relatório
     const btnExportar = document.getElementById("btn_exportar");
     if (btnExportar) {
+        const textoBotao = Array.from(btnExportar.childNodes).find(no => no.nodeType === Node.TEXT_NODE);
+        if (textoBotao) textoBotao.textContent = " Exportar relatório PDF";
         btnExportar.addEventListener("click", function () {
-            window.print();
+            enviarRelatorioEmail(btnExportar);
         });
     }
+}
+
+function enviarRelatorioEmail(botao) {
+    const baixarLocalmente = window.confirm("Deseja baixar o relatório PDF no seu dispositivo? Se escolher Cancelar, ele será enviado ao seu email.");
+    const emailUsuario = sessionStorage.getItem("EMAIL_USUARIO");
+    if (!baixarLocalmente && !emailUsuario) {
+        alert("Não encontrei o email da sessão. Faça login novamente para enviar o relatório.");
+        return;
+    }
+
+    const textoOriginal = botao.innerHTML;
+    const indicadores = [1, 2, 3, 4].map(numero => ({
+        titulo: document.getElementById(`kpi_title_${numero}`)?.textContent,
+        valor: document.getElementById(`kpi_val_${numero}`)?.textContent,
+        unidade: document.getElementById(`kpi_unit_${numero}`)?.textContent
+    }));
+    const chipSelecionado = document.querySelector(`#servidores_chips [data-id="${servidorSelecionado}"] .chip-host`);
+    const historicoTemperatura = chartTempInstance?.data;
+    const historicoCpu = chartCpuInstance?.data;
+    const numeroRelatorio = valor => valor === null || valor === undefined || !Number.isFinite(Number(valor))
+        ? null
+        : Number(valor).toFixed(1);
+    const relatorio = {
+        destinatario: baixarLocalmente ? "" : emailUsuario,
+        servidor: servidorSelecionado === "todos" ? "Todos os Servidores" : (chipSelecionado?.textContent || `Servidor ${servidorSelecionado}`),
+        periodo: periodoSelecionado,
+        atualizado: document.getElementById("hora_atualizado")?.textContent,
+        geradoEm: new Date().toLocaleString("pt-BR"),
+        empresa: sessionStorage.getItem("EMPRESA_USUARIO") || "SorveSys NOC",
+        praca: sessionStorage.getItem("NOME_PRACA") || "",
+        indicadores,
+        historico: {
+            labels: historicoTemperatura?.labels || [],
+            temperatura: historicoTemperatura?.datasets?.[0]?.data || [],
+            limiteTemperatura: 85,
+            cpu: historicoCpu?.datasets?.[0]?.data || [],
+            limiteCpu: 80
+        },
+        servidores: cacheServidoresTabela.map(s => ({
+            host: s.host,
+            tempAtual: numeroRelatorio(s.tempAtual),
+            tempMediaPeriodo: numeroRelatorio(s.tempMediaPeriodo),
+            tempMaxPeriodo: numeroRelatorio(s.tempMaxPeriodo),
+            cpu: numeroRelatorio(s.cpu),
+            cpuAtual: numeroRelatorio(s.cpuAtual),
+            statusTermico: s.statusTermico,
+            praca: s.praca
+        }))
+    };
+
+    botao.disabled = true;
+    botao.textContent = baixarLocalmente ? "Gerando PDF..." : "Enviando email...";
+    fetch(baixarLocalmente ? "/termometro/relatorio-download" : "/termometro/relatorio-email", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(Object.assign({}, relatorio, { acao: baixarLocalmente ? "download" : "email" }))
+    })
+        .then(async resposta => {
+            if (!resposta.ok) {
+                const resultado = await resposta.json();
+                throw new Error(resultado.erro || "Não foi possível processar o relatório.");
+            }
+            if (baixarLocalmente) {
+                const arquivo = await resposta.blob();
+                const url = URL.createObjectURL(arquivo);
+                const link = document.createElement("a");
+                link.href = url;
+                link.download = "relatorio-monitoramento.pdf";
+                document.body.appendChild(link);
+                link.click();
+                link.remove();
+                setTimeout(() => URL.revokeObjectURL(url), 1000);
+                return null;
+            }
+            return resposta.json();
+        })
+        .then(() => {
+            if (!baixarLocalmente) alert("Relatório PDF enviado por email com sucesso!");
+        })
+        .catch(erro => {
+            console.error("Erro ao enviar relatório por email:", erro);
+            alert(`${baixarLocalmente ? "Falha ao gerar o PDF" : "Falha ao enviar o relatório"}: ${erro.message}`);
+        })
+        .finally(() => {
+            botao.innerHTML = textoOriginal;
+            botao.disabled = false;
+        });
 }
 
 /* ============================================================
@@ -83,33 +172,21 @@ function carregarFiltros() {
 }
 
 function extrairHost(s) {
-    if (s.host) return s.host;
-    if (s.nome) {
-        if (s.nome.includes("SRV-AU03")) return "SRV-AU03";
-        if (s.nome.includes("SRV-SP01")) return "SRV-SP01";
-        if (s.nome.includes("SRV-RJ02")) return "SRV-RJ02";
-        if (s.nome.includes("SRV-PR04")) return "SRV-PR04";
-        if (s.nome.includes("SRV-MG01")) return "SRV-MG01";
-        const partes = s.nome.split(" - ");
-        return partes[0].replace("Foco Crítico: ", "").replace(/\(.*\)/, "").trim();
-    }
-    return `SRV-0${s.id}`;
+    return s.host || `Servidor ${s.id ?? ""}`.trim();
 }
 
 function extrairTemperatura(s) {
-    if (typeof s.tempAtual === "number") return s.tempAtual;
-    if (typeof s.temp === "number") return s.temp;
-    if (s.tempAtual && !isNaN(Number(s.tempAtual))) return Number(s.tempAtual);
-    if (s.temp && !isNaN(Number(s.temp))) return Number(s.temp);
-    if (s.nome && s.nome.includes("92°C")) return 92.0;
-    if (s.nome && s.nome.includes("78°C")) return 78.0;
-    if (s.nome && s.nome.includes("74°C")) return 74.0;
-    if (s.host === "SRV-AU03") return 92.0;
-    if (s.host === "SRV-SP01") return 78.0;
-    if (s.host === "SRV-RJ02") return 74.0;
-    if (s.host === "SRV-PR04") return 64.0;
-    if (s.host === "SRV-MG01") return 58.0;
-    return 60.0;
+    const valor = s.tempAtual ?? s.temp;
+    return valor === null || valor === undefined || valor === "" || !Number.isFinite(Number(valor))
+        ? null
+        : Number(valor);
+}
+
+function extrairCpu(s) {
+    const valor = s.cpuAtual ?? s.cpu_atual ?? s.cpu;
+    return valor === null || valor === undefined || valor === "" || !Number.isFinite(Number(valor))
+        ? null
+        : Number(valor);
 }
 
 function renderizarChipsServidores(container, lista) {
@@ -125,20 +202,25 @@ function renderizarChipsServidores(container, lista) {
     };
     container.appendChild(btnTodos);
 
-    // 2. Filtra e ordena para colocar o servidor CRÍTICO logo ao lado de "Todos os Servidores"
+    // 2. Filtra, ordena pelo maior risco térmico e limita a no máximo 6 servidores visíveis na aba
     const servidoresValidos = lista.filter(s => s && s.id !== "todos");
     servidoresValidos.sort((a, b) => {
-        const tempA = extrairTemperatura(a);
-        const tempB = extrairTemperatura(b);
+        const tempA = extrairTemperatura(a) ?? -Infinity;
+        const tempB = extrairTemperatura(b) ?? -Infinity;
         return tempB - tempA;
     });
 
+    const servidoresLimitados = servidoresValidos.slice(0, 6);
+
     // 3. Renderiza cada chip
-    servidoresValidos.forEach(s => {
+    servidoresLimitados.forEach(s => {
         const host = extrairHost(s);
         const temp = extrairTemperatura(s);
-        const isCritico = s.statusTermico === "Crítico" || s.isCritico || temp >= 85.0 || (s.nome && s.nome.includes("Crítico"));
-        const isAtencao = s.statusTermico === "Atenção" || s.status === "Atenção" || (temp >= 70.0 && temp < 85.0);
+        const cpu = extrairCpu(s);
+        const temTemperatura = temp !== null;
+        const temCpu = cpu !== null;
+        const isCritico = temTemperatura && (s.statusTermico === "Crítico" || s.isCritico || temp >= 85.0);
+        const isAtencao = temTemperatura && (s.statusTermico === "Atenção" || s.status === "Atenção" || (temp >= 70.0 && temp < 85.0));
 
         const btn = document.createElement("button");
         let classes = "chip-servidor";
@@ -146,6 +228,8 @@ function renderizarChipsServidores(container, lista) {
             classes += " critico-destaque";
         } else if (isAtencao) {
             classes += " atencao";
+        } else if (!temTemperatura && !temCpu) {
+            classes += " sem-dados";
         } else {
             classes += " normal";
         }
@@ -158,10 +242,10 @@ function renderizarChipsServidores(container, lista) {
         btn.setAttribute("data-id", s.id);
         btn.setAttribute("data-host", host);
 
-        const dotClass = isCritico ? "critico" : (isAtencao ? "atencao" : "normal");
+        const dotClass = isCritico ? "critico" : (isAtencao ? "atencao" : (temTemperatura || temCpu ? "normal" : "sem-dados"));
         const badgeOrTemp = isCritico 
-            ? `<span class="chip-badge-temp">${temp > 0 ? temp.toFixed(1) + "°C " : ""}Crítico</span>`
-            : `<span class="chip-temp">${temp > 0 ? temp.toFixed(1) + "°C" : ""}</span>`;
+            ? `<span class="chip-badge-temp">${temp > 0 ? temp.toFixed(0) + "°C" : "Crítico"}</span>`
+            : `<span class="chip-temp">${temTemperatura ? temp.toFixed(0) + "°C" : (temCpu ? `CPU ${cpu.toFixed(1)}%` : "Sem dados")}</span>`;
 
         btn.innerHTML = `
             <span class="chip-dot ${dotClass}"></span>
@@ -204,11 +288,11 @@ function inicializarGraficos() {
         chartTempInstance = new Chart(ctxTemp, {
             type: "line",
             data: {
-                labels: ["13:50", "13:55", "13:58", "14:00 (Pico 92°C)", "14:05", "14:10", "Agora (14:22)"],
+                labels: [],
                 datasets: [
                     {
                         label: "Temperatura (°C)",
-                        data: [55.0, 58.0, 62.0, 92.0, 75.0, 82.0, 92.0],
+                        data: [],
                         borderColor: "#f97316",
                         backgroundColor: gradienteTemp,
                         fill: true,
@@ -228,7 +312,7 @@ function inicializarGraficos() {
                     },
                     {
                         label: "Limite Crítico (85°C)",
-                        data: [85, 85, 85, 85, 85, 85, 85],
+                        data: [],
                         borderColor: "#ef4444",
                         borderDash: [5, 4],
                         borderWidth: 1.5,
@@ -259,7 +343,7 @@ function inicializarGraficos() {
                         ticks: { font: { family: "JetBrains Mono", size: 10 }, color: "#64748b" }
                     },
                     y: {
-                        min: 40,
+                        min: 0,
                         max: 100,
                         grid: { color: "rgba(226, 232, 240, 0.6)" },
                         ticks: {
@@ -283,11 +367,11 @@ function inicializarGraficos() {
         chartCpuInstance = new Chart(ctxCpu, {
             type: "line",
             data: {
-                labels: ["13:50", "13:55", "13:58", "14:00 (Pico 92%)", "14:05", "14:10", "Agora (14:22)"],
+                labels: [],
                 datasets: [
                     {
                         label: "Utilização CPU (%)",
-                        data: [42.0, 48.0, 55.0, 92.0, 68.0, 74.0, 82.0],
+                        data: [],
                         borderColor: "#0284c7",
                         backgroundColor: gradienteCpu,
                         fill: true,
@@ -301,7 +385,7 @@ function inicializarGraficos() {
                     },
                     {
                         label: "Alerta Carga (80%)",
-                        data: [80, 80, 80, 80, 80, 80, 80],
+                        data: [],
                         borderColor: "#f59e0b",
                         borderDash: [5, 4],
                         borderWidth: 1.5,
@@ -332,7 +416,7 @@ function inicializarGraficos() {
                         ticks: { font: { family: "JetBrains Mono", size: 10 }, color: "#64748b" }
                     },
                     y: {
-                        min: 20,
+                        min: 0,
                         max: 100,
                         grid: { color: "rgba(226, 232, 240, 0.6)" },
                         ticks: {
@@ -355,13 +439,7 @@ function inicializarGraficos() {
                 datasets: [
                     {
                         label: "Servidores Monitorados",
-                        data: [
-                            { x: 46.0, y: 58.0, host: "SRV-MG01", status: "Normal" },
-                            { x: 55.0, y: 64.0, host: "SRV-PR04", status: "Normal" },
-                            { x: 66.0, y: 74.0, host: "SRV-RJ02", status: "Normal" },
-                            { x: 75.0, y: 78.0, host: "SRV-SP01", status: "Atenção" },
-                            { x: 82.0, y: 92.0, host: "SRV-AU03", status: "Crítico" }
-                        ],
+                        data: [],
                         backgroundColor: function (ctx) {
                             const raw = ctx.raw;
                             if (!raw) return "#10b981";
@@ -458,7 +536,6 @@ function atualizarDashboard(silencioso = false) {
     atualizarKpis();
     atualizarHistorico();
     atualizarDispersao();
-    atualizarRanking();
     atualizarTabelaServidores();
 
     // Atualiza relógio de sincronização
@@ -474,7 +551,8 @@ function atualizarDashboard(silencioso = false) {
 /* 1. ATUALIZAR KPIS E BARRA IET (DUAL-MODE: CONSOLIDADO E INDIVIDUAL) */
 function atualizarKpis() {
     const params = new URLSearchParams({
-        servidor: servidorSelecionado
+        servidor: servidorSelecionado,
+        periodo: periodoSelecionado
     });
 
     fetch(`/termometro/kpis?${params.toString()}`)
@@ -491,7 +569,7 @@ function atualizarKpis() {
 
             if (elTitle1 && data.card1Titulo) elTitle1.textContent = data.card1Titulo;
             if (elVal1 && data.card1Valor !== undefined) elVal1.textContent = data.card1Valor;
-            if (elUnit1) elUnit1.textContent = data.card1Unit || "°C";
+            if (elUnit1) elUnit1.textContent = data.card1Unit ?? "°C";
             if (elBadge1 && data.card1Badge) {
                 elBadge1.textContent = data.card1Badge;
                 elBadge1.className = `kpi-badge ${data.card1BadgeClass || 'estavel'}`;
@@ -515,7 +593,7 @@ function atualizarKpis() {
 
             if (elTitle2 && data.card2Titulo) elTitle2.textContent = data.card2Titulo;
             if (elVal2 && data.card2Valor !== undefined) elVal2.textContent = data.card2Valor;
-            if (elUnit2) elUnit2.textContent = data.card2Unit || "°C";
+            if (elUnit2) elUnit2.textContent = data.card2Unit ?? "°C";
             if (elBadge2 && data.card2Badge) {
                 elBadge2.textContent = data.card2Badge;
                 elBadge2.className = `kpi-badge ${data.card2BadgeClass || 'critico'}`;
@@ -537,7 +615,7 @@ function atualizarKpis() {
 
             if (elTitle3 && data.card3Titulo) elTitle3.textContent = data.card3Titulo;
             if (elVal3 && data.card3Valor !== undefined) elVal3.textContent = data.card3Valor;
-            if (elUnit3) elUnit3.textContent = data.card3Unit || "%";
+            if (elUnit3) elUnit3.textContent = data.card3Unit ?? "%";
             if (elBadge3 && data.card3Badge) {
                 elBadge3.textContent = data.card3Badge;
                 elBadge3.className = `kpi-badge ${data.card3BadgeClass || 'carga-alta'}`;
@@ -604,7 +682,7 @@ function atualizarKpis() {
                             <span>${data.ietIndividual.limiteTexto}</span>
                         </div>
                         <div class="iet-legend-item">
-                            <span>Ventoinha: <strong>${data.rpm} RPM (${data.rpmStatus})</strong></span>
+                            <span>Ventoinha: <strong>${data.rpm === null || data.rpm === undefined ? "Não coletada" : `${data.rpm} RPM (${data.rpmStatus})`}</strong></span>
                         </div>
                     `;
                 }
@@ -691,7 +769,8 @@ function atualizarHistorico() {
 /* 3. ATUALIZAR DISPERSÃO (SCATTER) */
 function atualizarDispersao() {
     const params = new URLSearchParams({
-        servidor: servidorSelecionado
+        servidor: servidorSelecionado,
+        periodo: periodoSelecionado
     });
 
     fetch(`/termometro/dispersao?${params.toString()}`)
@@ -714,10 +793,12 @@ function atualizarDispersao() {
                 chartDispersaoInstance.update("none");
             }
 
+            const elSubDisp = document.getElementById("sub_chart_disp");
             const elR2 = document.getElementById("disp_r2");
             const elCriticos = document.getElementById("disp_criticos");
             const elDiag = document.getElementById("disp_diagnostico_texto");
 
+            if (elSubDisp && data.subtitulo) elSubDisp.textContent = data.subtitulo;
             if (elR2) elR2.textContent = `R² = ${data.r2}`;
             if (elCriticos) elCriticos.textContent = `${data.criticos} Crítico`;
             if (elDiag && data.diagnostico) {
@@ -727,48 +808,56 @@ function atualizarDispersao() {
         .catch(err => console.error("Erro ao atualizar dispersão:", err));
 }
 
-/* 4. ATUALIZAR RANKING TÉRMICO (DESTACANDO SERVIDOR SELECIONADO) */
+/* 4. ATUALIZAR RANKING TÉRMICO (MAIOR TEMPERATURA NO PERÍODO + DESTAQUE SELECIONADO) */
 function atualizarRanking() {
     const params = new URLSearchParams({
-        servidor: servidorSelecionado
+        servidor: servidorSelecionado,
+        periodo: periodoSelecionado
     });
 
     fetch(`/termometro/ranking?${params.toString()}`)
         .then(res => res.json())
         .then(data => {
             const container = document.getElementById("ranking_container");
+            const elSubRanking = document.getElementById("sub_chart_ranking");
+            if (elSubRanking && data.subtitulo) elSubRanking.textContent = data.subtitulo;
+
             if (!container || !data.ranking) return;
 
             container.innerHTML = "";
-            data.ranking.forEach(item => {
-                const percentBar = Math.min(100, Math.max(10, item.temp));
-                const div = document.createElement("div");
-                div.className = "ranking-item" + (item.selecionado ? " selecionado" : "");
+            if (data.ranking.length === 0) {
+                container.innerHTML = `<div style="padding:18px;text-align:center;color:#64748b;font-size:12px;">Nenhum registro de temperatura encontrado neste período.</div>`;
+            } else {
+                data.ranking.forEach(item => {
+                    const percentBar = Math.min(100, Math.max(10, item.temp));
+                    const div = document.createElement("div");
+                    div.className = "ranking-item" + (item.selecionado ? " selecionado" : "");
 
-                const tagSelecionado = item.selecionado ? `<span class="ranking-tag-selecionado">SELECIONADO</span>` : "";
+                    const tagSelecionado = item.selecionado ? `<span class="ranking-tag-selecionado">SELECIONADO</span>` : "";
 
-                div.innerHTML = `
-                    <div class="ranking-item-topo">
-                        <div class="ranking-item-nome">
-                            <span>${item.posicao}. ${item.host}</span>
-                            <span class="ranking-item-funcao">(${item.funcao})</span>
-                            ${tagSelecionado}
+                    div.innerHTML = `
+                        <div class="ranking-item-topo">
+                            <div class="ranking-item-nome">
+                                <span>${item.posicao}. ${item.host}</span>
+                                <span class="ranking-item-funcao">(${item.funcao})</span>
+                                ${tagSelecionado}
+                            </div>
+                            <div class="ranking-item-valores">
+                                <span class="ranking-temp" style="color:${item.status === 'Crítico' ? '#ef4444' : (item.status === 'Atenção' ? '#f59e0b' : '#10b981')}">${item.temp.toFixed(1)} °C</span>
+                                <span class="ranking-badge ${item.badgeClass}">${item.status}</span>
+                            </div>
                         </div>
-                        <div class="ranking-item-valores">
-                            <span class="ranking-temp" style="color:${item.status === 'Crítico' ? '#ef4444' : (item.status === 'Atenção' ? '#f59e0b' : '#10b981')}">${item.temp.toFixed(1)} °C</span>
-                            <span class="ranking-badge ${item.badgeClass}">${item.status}</span>
+                        <div class="ranking-bar-track">
+                            <div class="ranking-bar-fill ${item.classeCss}" style="width: ${percentBar}%"></div>
                         </div>
-                    </div>
-                    <div class="ranking-bar-track">
-                        <div class="ranking-bar-fill ${item.classeCss}" style="width: ${percentBar}%"></div>
-                    </div>
-                    <div class="ranking-item-sub">
-                        <span>CPU: <strong>${item.cpu}%</strong></span>
-                        <span>Delta: <strong>${item.delta}</strong></span>
-                    </div>
-                `;
-                container.appendChild(div);
-            });
+                        <div class="ranking-item-sub">
+                            <span>CPU Méd: <strong>${item.cpu === null ? "Sem dados" : `${item.cpu}%`}</strong></span>
+                            <span>Delta: <strong>${item.delta}</strong></span>
+                        </div>
+                    `;
+                    container.appendChild(div);
+                });
+            }
 
             const elAmbiente = document.getElementById("ranking_ambiente");
             if (elAmbiente) elAmbiente.textContent = data.tempAmbiente;
@@ -778,7 +867,12 @@ function atualizarRanking() {
 
 /* 5. ATUALIZAR TABELA DE SERVIDORES */
 function atualizarTabelaServidores() {
-    fetch(`/termometro/servidores`)
+    const params = new URLSearchParams({
+        servidor: servidorSelecionado,
+        periodo: periodoSelecionado
+    });
+
+    fetch(`/termometro/servidores?${params.toString()}`)
         .then(res => res.json())
         .then(data => {
             cacheServidoresTabela = data.servidores || [];
@@ -788,7 +882,7 @@ function atualizarTabelaServidores() {
 }
 
 let paginaAtualTabela = 1;
-const itensPorPaginaTabela = 6;
+const itensPorPaginaTabela = 4;
 
 function renderizarTabela(servidores) {
     const tbody = document.getElementById("tbody_servidores");
@@ -799,8 +893,8 @@ function renderizarTabela(servidores) {
     tbody.innerHTML = "";
 
     if (!servidores || servidores.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="8" style="text-align:center;padding:24px;color:#64748b;">Nenhum servidor encontrado com os filtros aplicados.</td></tr>`;
-        if (countInfo) countInfo.innerHTML = "Mostrando <strong>0</strong> de <strong>0</strong> servidores monitorados";
+        tbody.innerHTML = `<tr><td colspan="5" style="text-align:center;padding:20px;color:#64748b;">Nenhum servidor encontrado.</td></tr>`;
+        if (countInfo) countInfo.innerHTML = "Mostrando <strong>0</strong> de <strong>0</strong> servidores";
         if (containerPaginacao) {
             containerPaginacao.innerHTML = `
                 <button class="page-btn" disabled>Anterior</button>
@@ -823,55 +917,32 @@ function renderizarTabela(servidores) {
         const tr = document.createElement("tr");
         if (srv.statusTermico === "Crítico") tr.classList.add("linha-critica");
 
-        const btnAcoes = srv.statusTermico === "Crítico"
-            ? `<button class="btn-ghost-telemetria" onclick="verTelemetria('${srv.host}')">Telemetria</button>
-               <button class="btn-solid-investigar" onclick="abrirModalInvestigar('${srv.host}', '${srv.ip}', ${srv.tempAtual}, ${srv.cpu})">Investigar</button>`
-            : `<button class="btn-ghost-telemetria" onclick="verTelemetria('${srv.host}')">Ver Telemetria</button>`;
+        const btnAcoes = `<button class="btn-ghost-telemetria" onclick="verTelemetria('${srv.host}')">Detalhes</button>`;
+        const tempTexto = srv.tempAtual == null ? "Sem leitura" : `${srv.tempAtual.toFixed(1)}°C`;
+        const cpuTexto = srv.cpu == null ? "Sem dados" : `${srv.cpu.toFixed(1)}%`;
+        const cpuBarra = srv.cpu == null ? 0 : Math.min(100, Math.max(0, srv.cpu));
+        const statusTermicoTexto = srv.tempAtual == null ? "Sem leitura térmica" : srv.statusTermico;
 
         tr.innerHTML = `
             <td>
                 <div class="host-col">
                     <div class="host-avatar ${srv.sigla}">${srv.sigla}</div>
-                    <div class="host-info-text">
-                        <span class="host-title">${srv.host}</span>
-                        <span class="host-funcao">${srv.funcao}</span>
-                    </div>
+                    <span class="host-title">${srv.host}</span>
                 </div>
             </td>
             <td>
-                <div class="ip-col">
-                    <span class="mono">${srv.ip}</span>
-                    <span class="ip-praca">${srv.praca}</span>
-                </div>
-            </td>
-            <td>
-                <div class="temp-col">
-                    <span class="temp-num ${srv.classeCss}">● ${srv.tempAtual.toFixed(1)}°C</span>
-                    <span class="temp-sub">${srv.tempStatusMsg}</span>
-                </div>
+                <span class="temp-num ${srv.classeCss}">${tempTexto}</span>
             </td>
             <td>
                 <div class="cpu-col">
-                    <span class="cpu-num">${srv.cpu.toFixed(1)}%</span>
+                    <span class="cpu-num">${cpuTexto}</span>
                     <div class="cpu-bar-track">
-                        <div class="cpu-bar-fill ${srv.classeCss}" style="width: ${srv.cpu}%"></div>
+                        <div class="cpu-bar-fill ${srv.classeCss}" style="width: ${cpuBarra}%"></div>
                     </div>
                 </div>
             </td>
             <td>
-                <div class="fan-col ${srv.classeCss}">
-                    <span>${srv.ventoinhaRPM} RPM</span>
-                    <span class="fan-sub">${srv.ventoinhaStatus}</span>
-                </div>
-            </td>
-            <td>
-                <div class="latency-col">
-                    <span>${srv.latenciaCCO}</span>
-                    <span class="latency-sub">${srv.tipoLink}</span>
-                </div>
-            </td>
-            <td>
-                <span class="status-badge ${srv.badgeClass}">${srv.statusTermico}</span>
+                <span class="status-badge ${srv.badgeClass}">${statusTermicoTexto}</span>
             </td>
             <td>
                 <div class="actions-col">
@@ -883,7 +954,7 @@ function renderizarTabela(servidores) {
     });
 
     if (countInfo) {
-        countInfo.innerHTML = `Mostrando <strong>${servidoresPagina.length}</strong> de <strong>${totalItens}</strong> servidores monitorados`;
+        countInfo.innerHTML = `Mostrando <strong>${servidoresPagina.length}</strong> de <strong>${totalItens}</strong> servidores`;
     }
 
     if (containerPaginacao) {
@@ -932,29 +1003,6 @@ function filtrarTabelaLocal(termo) {
 /* ============================================================
    AÇÕES DO ANALISTA (INVESTIGAR / MODAL)
 ============================================================ */
-function abrirModalInvestigar(host, ip, temp, cpu) {
-    const modal = document.getElementById("modal_investigar");
-    if (!modal) return;
-
-    document.getElementById("modal_srv_host").textContent = host;
-    document.getElementById("modal_srv_ip").textContent = ip;
-    document.getElementById("modal_srv_temp").textContent = `${temp.toFixed(1)} °C`;
-    document.getElementById("modal_srv_cpu").textContent = `${cpu.toFixed(1)} %`;
-
-    modal.classList.add("ativo");
-}
-
-function fecharModalInvestigar() {
-    const modal = document.getElementById("modal_investigar");
-    if (modal) modal.classList.remove("ativo");
-}
-
-function executarMitigacao() {
-    alert("Protocolo de Mitigação Térmica acionado!\n1. Desvio de tráfego de leitura OCR para servidor redundante.\n2. Elevação das ventoinhas auxiliares do Rack P1 para 100% via IPMI.\n3. Ticket emergencial aberto para equipe de campo.");
-    fecharModalInvestigar();
-    atualizarDashboard();
-}
-
 function verTelemetria(host) {
     const chips = document.querySelectorAll(".chip-servidor");
     let targetId = "todos";
@@ -963,6 +1011,9 @@ function verTelemetria(host) {
             targetId = c.getAttribute("data-id");
         }
     });
+    if (targetId === "todos" && Array.isArray(cacheServidoresTabela)) {
+        const encontrado = cacheServidoresTabela.find(s => s.host === host);
+        if (encontrado) targetId = encontrado.id;
+    }
     selecionarServidorChip(targetId, host);
-    window.scrollTo({ top: 120, behavior: 'smooth' });
 }

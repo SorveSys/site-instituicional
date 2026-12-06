@@ -73,6 +73,7 @@ function listarServidoresOverview(filtros) {
              JOIN registro_monitoramento rm ON a.fk_registro = rm.id
              JOIN config cfg ON rm.fk_config = cfg.id
              WHERE cfg.fk_servidor = s.id
+               AND a.status = 'Ativo'
                AND rm.dt_hora = (
                    SELECT MAX(rm2.dt_hora)
                    FROM registro_monitoramento rm2
@@ -106,6 +107,8 @@ function listarAlertas(filtros) {
         SELECT
             a.id AS id_alerta,
             a.categoria,
+            a.status AS status_alerta,
+            a.dt_resolucao,
             a.descricao,
             a.fk_registro,
             rm.valor,
@@ -204,6 +207,7 @@ function buscarDashboardServidor(idServidor) {
              JOIN registro_monitoramento rm ON a.fk_registro = rm.id
              JOIN config cfg ON rm.fk_config = cfg.id
              WHERE cfg.fk_servidor = s.id
+               AND a.status = 'Ativo'
                AND rm.dt_hora = (
                    SELECT MAX(rm2.dt_hora)
                    FROM registro_monitoramento rm2
