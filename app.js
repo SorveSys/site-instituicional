@@ -92,6 +92,7 @@ app.use("/monitoramento", monitoramentoRouter);
 app.use("/diagnosticos", diagnosticoRouter);
 app.use("/relatorios", relatorioRouter);
 app.use("/termometro", termometroRouter);
+app.use("/preditiva", preditivaRouter);
 
 app.post("/termometro/relatorio-email", function (req, res) {
     var python = process.env.PYTHON_EXECUTABLE || (process.platform === "win32" ? "py" : "python3");
