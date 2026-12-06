@@ -34,8 +34,16 @@ function buscarServidoresComUltimasMedidas(idEmpresa, idServidor, periodo) {
             con.km,
             e.id AS id_empresa,
             e.nome_fantasia AS concessionaria,
-            ROUND(COALESCE(t_atual.temp_atual, 0), 1) AS temp_atual,
-            ROUND(COALESCE(c_atual.cpu_atual, 0), 1) AS cpu_atual,
+            CASE
+                WHEN t_atual.dt_hora >= DATE_SUB(NOW(), INTERVAL 2 MINUTE)
+                THEN ROUND(t_atual.temp_atual, 1)
+                ELSE NULL
+            END AS temp_atual,
+            CASE
+                WHEN c_atual.dt_hora >= DATE_SUB(NOW(), INTERVAL 2 MINUTE)
+                THEN ROUND(c_atual.cpu_atual, 1)
+                ELSE NULL
+            END AS cpu_atual,
             t_atual.dt_hora AS dt_hora_atual,
             ROUND(p_stats.temp_media, 1) AS temp_media_periodo,
             ROUND(p_stats.temp_maxima, 1) AS temp_maxima_periodo,
@@ -58,7 +66,7 @@ function buscarServidoresComUltimasMedidas(idEmpresa, idServidor, periodo) {
               )
         ) t_atual ON t_atual.fk_servidor = s.id
         LEFT JOIN (
-            SELECT c2.fk_servidor, r2.valor AS cpu_atual
+            SELECT c2.fk_servidor, r2.valor AS cpu_atual, r2.dt_hora
             FROM registro_monitoramento r2
             JOIN config c2 ON r2.fk_config = c2.id
             WHERE r2.fk_metrica = 2
